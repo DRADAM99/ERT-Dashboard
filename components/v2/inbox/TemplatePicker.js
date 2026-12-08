@@ -68,7 +68,7 @@ export default function TemplatePicker({ open, onClose, onSend, sending = false 
         {error && <div className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</div>}
         {!loading && !error && templates.length === 0 && (
           <div className="rounded-lg bg-[var(--v2-bg)] p-3 text-sm text-[var(--v2-muted)]">
-            אין תבניות זמינות. יש להגדיר WHATSAPP_BUSINESS_ACCOUNT_ID בשרת, או לשמור תבניות ירוק בעיניים בהגדרות הספק.
+            אין תבניות מאושרות. יש ליצור ולאשר תבניות ב-WhatsApp Manager בחשבון ההודעות של הדשבורד, ולהגדיר בשרת WHATSAPP_MESSAGING_ACCOUNT_ID (או WHATSAPP_BUSINESS_ACCOUNT_ID). בלי אלה מוצגות תבניות ירוק בעיניים מהגדרות הספק.
           </div>
         )}
 
