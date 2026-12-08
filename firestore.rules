@@ -262,8 +262,36 @@ service cloud.firestore {
     }
 
     // ────────────────
+    // WhatsApp inbox (Meta Cloud API)
+    // ────────────────
+    // Written only by Next.js API routes with the Admin SDK (webhook, send,
+    // read/unread, actions, presets). Signed-in staff read for realtime views.
+    match /conversations/{conversationId} {
+      allow read: if isAuthenticated();
+      allow write: if false;
+    }
+    match /messages/{messageId} {
+      allow read: if isAuthenticated();
+      allow write: if false;
+    }
+    match /conversationUserStates/{stateId} {
+      allow read: if isAuthenticated();
+      allow write: if false;
+    }
+    match /conversationEvents/{eventId} {
+      allow read: if isAuthenticated();
+      allow write: if false;
+    }
+    match /messagePresets/{presetId} {
+      allow read: if isAuthenticated();
+      allow write: if false;
+    }
+
+    // ────────────────
     // System Settings Collection
     // ────────────────
+    // systemSettings/whatsappProvider (green-eyes provider: "twilio" | "meta")
+    // is admin-written under the generic rule below.
     // הודעה אחרונה לציבור — one shared list. Any signed-in user can read and
     // publish; other systemSettings stay admin-only. Client normalizes every
     // entry; rules check the document shape and the newest entry.

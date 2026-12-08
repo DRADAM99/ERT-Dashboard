@@ -143,6 +143,70 @@ async function getSheetsClient() {
   return sheetsClient;
 }
 
+// ===== GREEN EYES PROVIDER (Twilio default, optional Meta Cloud API) =====
+//
+// systemSettings/whatsappProvider { provider: "twilio" | "meta",
+//   metaTemplates: { live: {name, language}, drill: {name, language} } }
+// Anything other than provider "meta" (or a missing / unreadable doc) is Twilio.
+//
+// Meta credentials (only read when provider is "meta"):
+//   firebase functions:config:set \
+//     meta.token="EAAG..." meta.phone_number_id="493176267222371" meta.graph_version="v21.0"
+// Optional template fallbacks when the settings doc has no name:
+//     mode.live.meta_template="..." mode.drill.meta_template="..." (language: mode.<m>.meta_language)
+
+async function readGreenEyesProviderSettings() {
+  try {
+    const snap = await db.doc("systemSettings/whatsappProvider").get();
+    return snap.exists ? snap.data() || {} : {};
+  } catch (err) {
+    console.error("[GreenEyes] provider settings read failed, using Twilio:", err.message);
+    return {};
+  }
+}
+
+function resolveMetaGreenEyesConfig(mode, settings, modeConfig) {
+  const metaConfig = functions.config().meta || {};
+  const template = (settings.metaTemplates || {})[mode] || {};
+  const config = {
+    token: String(metaConfig.token || process.env.WHATSAPP_TOKEN || "").trim(),
+    phoneNumberId: String(metaConfig.phone_number_id || process.env.WHATSAPP_PHONE_NUMBER_ID || "").trim(),
+    graphVersion: String(metaConfig.graph_version || process.env.META_GRAPH_VERSION || "v21.0").trim(),
+    templateName: String(template.name || modeConfig.meta_template || "").trim(),
+    templateLanguage: String(template.language || modeConfig.meta_language || "he").trim(),
+  };
+  config.missing = [];
+  if (!config.token) config.missing.push("meta.token");
+  if (!config.phoneNumberId) config.missing.push("meta.phone_number_id");
+  if (!config.templateName) config.missing.push(`metaTemplates.${mode}.name`);
+  return config;
+}
+
+async function sendMetaTemplate(config, phone) {
+  const response = await fetch(
+      `https://graph.facebook.com/${config.graphVersion}/${config.phoneNumberId}/messages`,
+      {
+        method: "POST",
+        headers: {
+          "Authorization": `Bearer ${config.token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          messaging_product: "whatsapp",
+          to: phone,
+          type: "template",
+          template: {name: config.templateName, language: {code: config.templateLanguage}},
+        }),
+      },
+  );
+  const data = await response.json().catch(() => null);
+  if (!response.ok) {
+    const metaError = (data && data.error) || {};
+    throw new Error(`${metaError.message || "Meta send failed"}${metaError.code ? ` (code ${metaError.code})` : ""}`);
+  }
+  return data && data.messages && data.messages[0] ? data.messages[0].id : null;
+}
+
 // ===== HELPERS =====
 
 const PHONE_COLUMNS = [
@@ -565,11 +629,21 @@ exports.triggerGreenEyes = functions
       const twilioConfig = functions.config().twilio || {};
       const messagingServiceSid = twilioConfig.messaging_service_sid;
 
-      if (!sheetId || !contentSid || !messagingServiceSid) {
+      const providerSettings = await readGreenEyesProviderSettings();
+      const metaSend = providerSettings.provider === "meta" ?
+        resolveMetaGreenEyesConfig(mode, providerSettings, modeConfig) :
+        null;
+      if (metaSend) await fsLog(eventId, "info", `Provider: Meta Cloud API — template ${metaSend.templateName || "(missing)"}`);
+
+      if (metaSend ? (!sheetId || metaSend.missing.length > 0) : (!sheetId || !contentSid || !messagingServiceSid)) {
         const missing = [];
         if (!sheetId) missing.push("sheetId");
-        if (!contentSid) missing.push("contentSid");
-        if (!messagingServiceSid) missing.push("messagingServiceSid");
+        if (metaSend) {
+          missing.push(...metaSend.missing);
+        } else {
+          if (!contentSid) missing.push("contentSid");
+          if (!messagingServiceSid) missing.push("messagingServiceSid");
+        }
         console.error(`[GreenEyes] Missing config: ${missing.join(", ")}`);
         await fsLog(eventId, "error", `Missing config: ${missing.join(", ")}`);
         await eventRef.update({
@@ -650,6 +724,12 @@ exports.triggerGreenEyes = functions
         sheetId,
         sheetName,
         contentSid,
+        ...(metaSend ? {
+          contentSid: contentSid || null,
+          provider: "meta",
+          metaTemplateName: metaSend.templateName,
+          metaTemplateLanguage: metaSend.templateLanguage,
+        } : {}),
         statusColumnIndex: statusIdx,
         timestampColumnIndex: timestampIdx,
         replyColumnIndex: replyIdx,
@@ -666,7 +746,7 @@ exports.triggerGreenEyes = functions
       const sheetUpdates = []; // Collected for one batch write at the end
       const sendTime = israelTime();
 
-      const client = getTwilioClient();
+      const client = metaSend ? null : getTwilioClient();
       const validResidents = residents.filter((r) => r.normalizedPhone);
 
       // Send 15 messages concurrently; pause 300ms between batches
@@ -677,11 +757,15 @@ exports.triggerGreenEyes = functions
         await Promise.all(batch.map(async (resident) => {
           const phone = resident.normalizedPhone;
           try {
-            await client.messages.create({
-              to: `whatsapp:+${phone}`,
-              messagingServiceSid: messagingServiceSid,
-              contentSid: contentSid,
-            });
+            if (metaSend) {
+              await sendMetaTemplate(metaSend, phone);
+            } else {
+              await client.messages.create({
+                to: `whatsapp:+${phone}`,
+                messagingServiceSid: messagingServiceSid,
+                contentSid: contentSid,
+              });
+            }
             sentCount++;
             // Collect sheet updates (status + send timestamp)
             if (statusIdx !== -1) {
@@ -693,8 +777,9 @@ exports.triggerGreenEyes = functions
           } catch (err) {
             errorCount++;
             errors.push({phone, row: resident.rowIndex, error: err.message});
-            console.error(`[GreenEyes] Twilio error for ${phone}:`, err.message);
-            await fsLog(eventId, "error", `Twilio error for +${phone}: ${err.message}`);
+            const providerLabel = metaSend ? "Meta" : "Twilio";
+            console.error(`[GreenEyes] ${providerLabel} error for ${phone}:`, err.message);
+            await fsLog(eventId, "error", `${providerLabel} error for +${phone}: ${err.message}`);
           }
         }));
 
