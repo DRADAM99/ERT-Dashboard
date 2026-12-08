@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
 import { withUser } from "@/lib/whatsapp/http";
-import { loadConversationForSend, uploadAndSendMedia } from "@/lib/whatsapp/conversations";
+import { loadConversationForSend, sendMediaMessage } from "@/lib/whatsapp/conversations";
 
 export const runtime = "nodejs";
 
-// Cloud API accepts only these mime types per message type; anything else goes out as a document.
+// WhatsApp accepts only these mime types per message type; anything else goes out as a document.
 const IMAGE_TYPES = ["image/jpeg", "image/png"];
 const VIDEO_TYPES = ["video/mp4", "video/3gpp"];
 const AUDIO_TYPES = ["audio/aac", "audio/mp4", "audio/mpeg", "audio/amr", "audio/ogg"];
@@ -53,7 +53,7 @@ export async function POST(req) {
     }
 
     const conversation = await loadConversationForSend(conversationId);
-    const result = await uploadAndSendMedia({
+    const result = await sendMediaMessage({
       conversation,
       file,
       mimeType,

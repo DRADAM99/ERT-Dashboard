@@ -452,11 +452,11 @@ export default function InboxWorkspace({ openConversationId = null, openResident
     }
   };
 
-  const sendTemplate = async ({ templateName, language, params }) => {
+  const sendTemplate = async ({ templateId, params }) => {
     if (!selectedId || sending) return;
     setSending(true);
     try {
-      await authFetchJson("/api/whatsapp/template", { body: { conversationId: selectedId, templateName, language, params } });
+      await authFetchJson("/api/whatsapp/template", { body: { conversationId: selectedId, templateId, params } });
       setTemplateOpen(false);
       toast({ title: "התבנית נשלחה" });
     } catch (error) {
@@ -506,7 +506,7 @@ export default function InboxWorkspace({ openConversationId = null, openResident
       formData.append("conversationId", selectedId);
       formData.append("voice", "1");
       const data = await authFetchForm("/api/whatsapp/media/upload", formData);
-      const serverId = data?.message?.id || data?.waMessageId || null;
+      const serverId = data?.message?.id || data?.providerMessageId || null;
       if (serverId) setPendingVoice((current) => (current ? { ...current, serverId } : current));
     } finally {
       setUploading(false);
@@ -767,16 +767,16 @@ export default function InboxWorkspace({ openConversationId = null, openResident
                       <div key={message.id} className={`flex ${outbound ? "justify-start" : "justify-end"}`}>
                         <div className={`v2-wa-bubble ${outbound ? "out" : "in"}`}>
                           {message.templateName && <div className="mb-1 text-[10px] font-semibold text-[var(--v2-accent)]">תבנית · {message.templateName}</div>}
-                          {message.mediaId && (
+                          {message.mediaRef && (
                             <MediaAttachment
-                              mediaId={message.mediaId}
+                              messageId={message.id}
                               mimeType={message.mediaMimeType || ""}
                               filename={message.mediaFilename || ""}
                               messageType={message.type}
                               greenBubble={!outbound}
                             />
                           )}
-                          {message.body && !(message.mediaId && isMediaPlaceholder(message.body)) ? (
+                          {message.body && !(message.mediaRef && isMediaPlaceholder(message.body)) ? (
                             <div className="whitespace-pre-wrap break-words">{message.body}</div>
                           ) : null}
                           <div className={`mt-1 flex items-center gap-1 text-[10px] ${failed ? "text-red-600" : "text-[var(--v2-muted)]"}`}>

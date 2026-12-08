@@ -165,12 +165,15 @@ async function readGreenEyesProviderSettings() {
   }
 }
 
+// +972 52-280-6642 (צוות חירום - נופי פרת) on the WABA shared with Twilio.
+const ERT_WHATSAPP_PHONE_NUMBER_ID = "493176267222371";
+
 function resolveMetaGreenEyesConfig(mode, settings, modeConfig) {
   const metaConfig = functions.config().meta || {};
   const template = (settings.metaTemplates || {})[mode] || {};
   const config = {
     token: String(metaConfig.token || process.env.WHATSAPP_TOKEN || "").trim(),
-    phoneNumberId: String(metaConfig.phone_number_id || process.env.WHATSAPP_PHONE_NUMBER_ID || "").trim(),
+    phoneNumberId: String(metaConfig.phone_number_id || process.env.WHATSAPP_PHONE_NUMBER_ID || ERT_WHATSAPP_PHONE_NUMBER_ID).trim(),
     graphVersion: String(metaConfig.graph_version || process.env.META_GRAPH_VERSION || "v21.0").trim(),
     templateName: String(template.name || modeConfig.meta_template || "").trim(),
     templateLanguage: String(template.language || modeConfig.meta_language || "he").trim(),

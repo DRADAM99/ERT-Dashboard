@@ -5,7 +5,7 @@ import { authFetchJson } from "@/lib/whatsapp/client";
 import { renderTemplateText } from "@/lib/whatsapp/templates";
 
 /**
- * Approved Meta templates for a closed 24-hour window. Variables are body-only
+ * Approved templates (from the active inbox provider) for a closed 24-hour window. Variables are body-only
  * ({{1}}, {{2}}…); the preview shows exactly what the resident will receive.
  */
 export default function TemplatePicker({ open, onClose, onSend, sending = false }) {
@@ -35,7 +35,7 @@ export default function TemplatePicker({ open, onClose, onSend, sending = false 
   }, [open]);
 
   const selected = useMemo(
-    () => templates.find((t) => `${t.name}:${t.language}` === selectedKey) || null,
+    () => templates.find((t) => t.id === selectedKey) || null,
     [templates, selectedKey]
   );
 
@@ -61,7 +61,7 @@ export default function TemplatePicker({ open, onClose, onSend, sending = false 
           </button>
         </div>
         <p className="mb-3 text-xs text-[var(--v2-muted)]">
-          חלון 24 השעות סגור, ולכן אפשר לשלוח רק תבנית שאושרה ב-Meta. כשהתושב יענה, החלון ייפתח שוב להודעות רגילות.
+          חלון 24 השעות סגור, ולכן אפשר לשלוח רק תבנית מאושרת. כשהתושב יענה, החלון ייפתח שוב להודעות רגילות.
         </p>
 
         {loading && <div className="py-6 text-center text-sm text-[var(--v2-muted)]">טוען תבניות…</div>}
@@ -77,7 +77,7 @@ export default function TemplatePicker({ open, onClose, onSend, sending = false 
             <select className="v2-select w-full" value={selectedKey} onChange={(e) => setSelectedKey(e.target.value)}>
               <option value="">בחרו תבנית…</option>
               {templates.map((t) => (
-                <option key={`${t.name}:${t.language}`} value={`${t.name}:${t.language}`}>
+                <option key={t.id} value={t.id}>
                   {t.name} · {t.language}
                   {t.category ? ` · ${t.category}` : ""}
                 </option>
@@ -100,7 +100,7 @@ export default function TemplatePicker({ open, onClose, onSend, sending = false 
                   <span className="v2-label">תצוגה מקדימה</span>
                   <div className="whitespace-pre-wrap rounded-lg bg-[var(--v2-bg)] p-3 text-sm">
                     {renderTemplateText(selected, params) ||
-                      (source === "settings" ? `תבנית ${selected.name} (התוכן מוגדר ב-Meta)` : "—")}
+                      (source === "settings" ? `תבנית ${selected.name} (התוכן מוגדר אצל הספק)` : "—")}
                   </div>
                 </div>
               </>
@@ -113,7 +113,7 @@ export default function TemplatePicker({ open, onClose, onSend, sending = false 
             type="button"
             className="v2-btn v2-btn-primary"
             disabled={!ready || sending}
-            onClick={() => onSend({ templateName: selected.name, language: selected.language, params })}
+            onClick={() => onSend({ templateId: selected.id, params })}
           >
             {sending ? "שולח…" : "שלח תבנית"}
           </button>

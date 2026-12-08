@@ -355,7 +355,7 @@ export function VoiceNote({ url, blob, mimeType, onGreen = false }) {
  * This fetches the file with auth into a blob URL and renders it by mime type / WhatsApp message type.
  */
 export default function MediaAttachment({
-  mediaId,
+  messageId,
   mimeType = "",
   filename = "",
   messageType = "",
@@ -368,14 +368,14 @@ export default function MediaAttachment({
   const [lightbox, setLightbox] = useState(false);
 
   useEffect(() => {
-    if (!mediaId) return undefined;
+    if (!messageId) return undefined;
     let cancelled = false;
     let objectUrl = null;
     (async () => {
       try {
         const token = await getAuth().currentUser?.getIdToken();
         if (!token) throw new Error("no auth");
-        const response = await fetch(`/api/whatsapp/media/${encodeURIComponent(mediaId)}`, {
+        const response = await fetch(`/api/whatsapp/media/${encodeURIComponent(messageId)}`, {
           headers: { Authorization: `Bearer ${token}` },
         });
         if (!response.ok) throw new Error("fetch failed");
@@ -403,9 +403,9 @@ export default function MediaAttachment({
       cancelled = true;
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [mediaId, mimeType, messageType]);
+  }, [messageId, mimeType, messageType]);
 
-  if (!mediaId) return null;
+  if (!messageId) return null;
   if (failed) {
     return <div className="mb-2 rounded-lg bg-stone-100 px-3 py-2 text-xs text-stone-500">לא ניתן לטעון את הקובץ</div>;
   }
