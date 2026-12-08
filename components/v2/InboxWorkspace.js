@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { collection, onSnapshot, orderBy, query, where } from "firebase/firestore";
+import { ClipboardPlus } from "lucide-react";
 import { db } from "@/firebase";
 import { useAuth } from "@/app/context/AuthContext";
 import { useData } from "@/app/context/DataContext";
@@ -48,6 +49,7 @@ import VoiceNoteRecorder from "@/components/v2/inbox/VoiceNoteRecorder";
 import TemplatePicker from "@/components/v2/inbox/TemplatePicker";
 import ProviderSettings from "@/components/v2/inbox/ProviderSettings";
 import ResponderPrefixToggle from "@/components/v2/inbox/ResponderPrefixToggle";
+import CreateEventLogModal from "@/components/v2/inbox/CreateEventLogModal";
 
 const FILTERS = [
   { id: "all", label: "הכל" },
@@ -190,6 +192,7 @@ export default function InboxWorkspace({ openConversationId = null, openResident
   const [pendingVoice, setPendingVoice] = useState(null);
   const [templateOpen, setTemplateOpen] = useState(false);
   const [providerOpen, setProviderOpen] = useState(false);
+  const [eventLogOpen, setEventLogOpen] = useState(false);
   const [newChatOpen, setNewChatOpen] = useState(false);
   const [newChatQuery, setNewChatQuery] = useState("");
   const [responderOverride, setResponderOverride] = useState({ key: "", value: null });
@@ -254,6 +257,10 @@ export default function InboxWorkspace({ openConversationId = null, openResident
     authFetchJson("/api/conversations/read", { body: { conversationId: selectedId }, signal: controller.signal }).catch(() => {});
     return () => controller.abort();
   }, [selectedId, currentUser]);
+
+  useEffect(() => {
+    setEventLogOpen(false);
+  }, [selectedId]);
 
   useEffect(() => {
     if (openConversationId) setSelectedId(openConversationId);
@@ -713,6 +720,17 @@ export default function InboxWorkspace({ openConversationId = null, openResident
                     </p>
                   </div>
                   <WindowBadge window={windowState} />
+                  <button
+                    type="button"
+                    className="v2-btn v2-btn-sm shrink-0"
+                    onClick={() => setEventLogOpen(true)}
+                    title="הוסף ליומן אירועים"
+                    aria-label="הוסף ליומן אירועים"
+                  >
+                    <ClipboardPlus className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span className="hidden sm:inline">הוסף ליומן אירועים</span>
+                    <span className="sm:hidden">ליומן</span>
+                  </button>
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                       <button type="button" className={`v2-btn v2-btn-sm ${isMine(selectedConversation) ? "v2-btn-primary" : ""}`}>
@@ -755,6 +773,10 @@ export default function InboxWorkspace({ openConversationId = null, openResident
                       </button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent dir="rtl" align="end" collisionPadding={12} className="w-[min(13rem,calc(100vw-1.5rem))] bg-white text-right">
+                      <DropdownMenuItem className="text-right" onSelect={() => setEventLogOpen(true)}>
+                        הוסף ליומן אירועים
+                      </DropdownMenuItem>
+                      <DropdownMenuSeparator />
                       <DropdownMenuItem
                         className="text-right"
                         onSelect={() =>
@@ -933,6 +955,13 @@ export default function InboxWorkspace({ openConversationId = null, openResident
       </div>
 
       <TemplatePicker open={templateOpen} onClose={() => setTemplateOpen(false)} onSend={sendTemplate} sending={sending} />
+      <CreateEventLogModal
+        open={eventLogOpen}
+        onClose={() => setEventLogOpen(false)}
+        conversation={selectedConversation}
+        resident={selectedResident}
+        messages={messages}
+      />
       {isAdmin && (
         <ProviderSettings
           open={providerOpen}
