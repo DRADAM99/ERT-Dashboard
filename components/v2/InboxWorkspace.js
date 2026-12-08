@@ -38,6 +38,7 @@ import {
   shouldSendComposerMessage,
   voiceComposerControls,
 } from "@/lib/whatsapp/composer";
+import { evaluateResponderIntro, hasResponderPrefix, resolveStaffFullName } from "@/lib/whatsapp/responder";
 import { authFetchForm, authFetchJson } from "@/lib/whatsapp/client";
 import MediaAttachment, { isMediaPlaceholder, VoiceNote } from "@/components/v2/inbox/MediaAttachment";
 import PresetsMenu from "@/components/v2/inbox/PresetsMenu";
@@ -46,6 +47,7 @@ import ContactPanel from "@/components/v2/inbox/ContactPanel";
 import VoiceNoteRecorder from "@/components/v2/inbox/VoiceNoteRecorder";
 import TemplatePicker from "@/components/v2/inbox/TemplatePicker";
 import ProviderSettings from "@/components/v2/inbox/ProviderSettings";
+import ResponderPrefixToggle from "@/components/v2/inbox/ResponderPrefixToggle";
 
 const FILTERS = [
   { id: "all", label: "הכל" },
@@ -168,6 +170,10 @@ export default function InboxWorkspace({ openConversationId = null, openResident
   const { currentUserData, residents, users } = useData();
   const { toast } = useToast();
   const alias = currentUserData?.alias || currentUser?.email || "";
+  const staffFullName = useMemo(
+    () => currentUserData?.fullName || resolveStaffFullName(currentUserData, currentUser),
+    [currentUserData, currentUser]
+  );
   const isAdmin = currentUserData?.role === "admin";
 
   const [filter, setFilter] = useState("all");
@@ -186,6 +192,7 @@ export default function InboxWorkspace({ openConversationId = null, openResident
   const [providerOpen, setProviderOpen] = useState(false);
   const [newChatOpen, setNewChatOpen] = useState(false);
   const [newChatQuery, setNewChatQuery] = useState("");
+  const [responderOverride, setResponderOverride] = useState({ key: "", value: null });
   const [clock, setClock] = useState(() => Date.now());
   const messagesEndRef = useRef(null);
   const fileInputRef = useRef(null);
@@ -327,6 +334,25 @@ export default function InboxWorkspace({ openConversationId = null, openResident
     [selectedConversation, messages, clock]
   );
 
+  const responderIntro = useMemo(
+    () =>
+      evaluateResponderIntro({
+        conversation: selectedConversation,
+        messages,
+        currentStaffId: currentUser?.uid || null,
+        staffName: staffFullName,
+        now: clock,
+      }),
+    [selectedConversation, messages, currentUser?.uid, staffFullName, clock]
+  );
+
+  const responderContextKey = `${selectedId || ""}:${responderIntro.reason}:${responderIntro.lastResponderAt?.getTime() || 0}`;
+  const responderOverrideValue = responderOverride.key === responderContextKey ? responderOverride.value : null;
+  const includeResponderName = responderIntro.available
+    ? (responderOverrideValue ?? responderIntro.shouldInclude)
+    : false;
+  const showResponderToggle = responderIntro.available && responderIntro.shouldInclude;
+
   const isMine = useCallback(
     (conversation) =>
       Boolean(conversation?.assignedTo) &&
@@ -443,8 +469,11 @@ export default function InboxWorkspace({ openConversationId = null, openResident
     if (!text || !selectedId || sending) return;
     setSending(true);
     try {
-      await authFetchJson("/api/whatsapp/send", { body: { conversationId: selectedId, text } });
+      await authFetchJson("/api/whatsapp/send", {
+        body: { conversationId: selectedId, text, includeResponderName },
+      });
       setComposer("");
+      setResponderOverride({ key: "", value: null });
     } catch (error) {
       reportSendError(error);
     } finally {
@@ -474,9 +503,13 @@ export default function InboxWorkspace({ openConversationId = null, openResident
       formData.append("file", file);
       formData.append("conversationId", selectedId);
       const caption = composerTextForSend(composer);
-      if (caption) formData.append("caption", caption);
+      if (caption) {
+        formData.append("caption", caption);
+        formData.append("includeResponderName", includeResponderName ? "1" : "0");
+      }
       await authFetchForm("/api/whatsapp/media/upload", formData);
       setComposer("");
+      if (caption) setResponderOverride({ key: "", value: null });
     } catch (error) {
       reportSendError(error);
     } finally {
@@ -821,6 +854,18 @@ export default function InboxWorkspace({ openConversationId = null, openResident
                     </div>
                   )}
                   {closed && <div className="v2-wa-closed-bar">השיחה סגורה — פתחו אותה מחדש מתפריט הפעולות כדי לשלוח.</div>}
+                  {showResponderToggle && !closed && windowState.open && showTextSend && (
+                    <ResponderPrefixToggle
+                      staffName={responderIntro.staffName}
+                      reason={responderIntro.reason}
+                      enabled={includeResponderName}
+                      alreadyInText={hasResponderPrefix(composer, responderIntro.staffName)}
+                      disabled={sending || uploading}
+                      onToggle={() =>
+                        setResponderOverride({ key: responderContextKey, value: !includeResponderName })
+                      }
+                    />
+                  )}
                   <div className={`v2-wa-composer${composerDisabled ? " is-disabled" : ""}`}>
                     {showTextSend && (
                       <>

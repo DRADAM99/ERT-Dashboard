@@ -7,6 +7,7 @@ import { useAuth } from "@/app/context/AuthContext";
 import { DEFAULT_TASK_CATEGORIES } from "@/lib/residents";
 import { EMERGENCY_MODES, EMERGENCY_SETTINGS_DOC, EMERGENCY_SOURCES_DOC, normalizeEmergencyMode } from "@/lib/emergencyActions";
 import { DEFAULT_MAP_CENTER, MAP_CONFIG_DOC, normalizeMapConfig } from "@/lib/mapConfig";
+import { resolveStaffFullName } from "@/lib/whatsapp/responder";
 import { toDate } from "@/components/v2/format";
 
 const EMPTY_DATA = {
@@ -72,6 +73,7 @@ export function DataProvider({ children }) {
           uid: currentUser.uid,
           email: currentUser.email,
           alias: data.alias || currentUser.email || "",
+          fullName: resolveStaffFullName(data, currentUser),
           role: data.role || "staff",
           department: data.department || "",
           navOrder: Array.isArray(data.navOrder) ? data.navOrder : null,
@@ -82,6 +84,7 @@ export function DataProvider({ children }) {
           uid: currentUser.uid,
           email: currentUser.email,
           alias: currentUser.email || "",
+          fullName: resolveStaffFullName(null, currentUser),
           role: "staff",
           department: "",
         });

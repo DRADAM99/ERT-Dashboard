@@ -34,6 +34,13 @@ export async function POST(req) {
     const conversationId = String(formData.get("conversationId") || "").trim();
     const voice = formData.get("voice") === "1";
     const caption = voice ? "" : String(formData.get("caption") || "").trim();
+    const rawIncludeResponderName = formData.get("includeResponderName");
+    const includeResponderName =
+      rawIncludeResponderName === "1" || rawIncludeResponderName === "true"
+        ? true
+        : rawIncludeResponderName === "0" || rawIncludeResponderName === "false"
+          ? false
+          : undefined;
 
     if (!file || typeof file.arrayBuffer !== "function") {
       return NextResponse.json({ error: "חסר קובץ" }, { status: 400 });
@@ -61,6 +68,8 @@ export async function POST(req) {
       caption,
       voice,
       staffId: auth.uid,
+      staffName: auth.fullName,
+      includeResponderName,
     });
     return NextResponse.json({ success: true, ...result });
   });
