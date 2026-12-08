@@ -685,6 +685,7 @@ export default function EventLogWorkspace({ openEventId }) {
                   <div className="v2-appt-meta">
                     <span>{item.reporter}</span>
                     {item.department && <span className={`v2-branch ${departmentChipClass(item.department)}`}>{item.department}</span>}
+                    {item.priority === "דחוף" && <span className="v2-badge v2-badge-red">דחוף</span>}
                     {item.lastUpdater && <span>עדכון: {item.lastUpdater}</span>}
                     {item.residentName && <span>{item.residentName}</span>}
                     {linked.length > 0 && (
@@ -768,6 +769,7 @@ export default function EventLogWorkspace({ openEventId }) {
                 <h2 className="v2-h1">{liveSelected.description || "אירוע"}</h2>
                 <p className="v2-sub">
                   {formatDateTime(liveSelected.createdAt)} · {liveSelected.reporter || "—"}
+                  {liveSelected.priority ? ` · עדיפות: ${liveSelected.priority}` : ""}
                   {liveSelected.lastUpdater ? ` · עדכון אחרון: ${liveSelected.lastUpdater}` : ""}
                 </p>
                 <div className="v2-fields">
@@ -801,6 +803,11 @@ export default function EventLogWorkspace({ openEventId }) {
                   {liveSelected.residentId && (
                     <Link className="v2-btn v2-btn-sm" href={`/residents?open=${liveSelected.residentId}`}>
                       תושב: {selectedResidentName || "פתח כרטיס"}
+                    </Link>
+                  )}
+                  {liveSelected.conversationId && (
+                    <Link className="v2-btn v2-btn-sm" href={`/whatsapp?open=${encodeURIComponent(liveSelected.conversationId)}`}>
+                      פתח שיחת וואטסאפ
                     </Link>
                   )}
                 </div>
