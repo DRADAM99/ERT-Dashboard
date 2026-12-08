@@ -39,7 +39,9 @@ import {
   voiceComposerControls,
 } from "@/lib/whatsapp/composer";
 import { authFetchForm, authFetchJson } from "@/lib/whatsapp/client";
+import { extractMessageLocation } from "@/lib/whatsapp/location";
 import MediaAttachment, { isMediaPlaceholder, VoiceNote } from "@/components/v2/inbox/MediaAttachment";
+import LocationAttachment from "@/components/v2/inbox/LocationAttachment";
 import PresetsMenu from "@/components/v2/inbox/PresetsMenu";
 import EmojiButton from "@/components/v2/inbox/EmojiButton";
 import ContactPanel from "@/components/v2/inbox/ContactPanel";
@@ -763,6 +765,9 @@ export default function InboxWorkspace({ openConversationId = null, openResident
                     const outbound = message.direction === MESSAGE_DIRECTION.OUTBOUND;
                     const time = toDate(message.timestamp);
                     const failed = message.status === MESSAGE_STATUS.FAILED;
+                    const location = extractMessageLocation(message);
+                    const hideBody =
+                      (message.mediaRef && isMediaPlaceholder(message.body)) || location?.source === "native";
                     return (
                       <div key={message.id} className={`flex ${outbound ? "justify-start" : "justify-end"}`}>
                         <div className={`v2-wa-bubble ${outbound ? "out" : "in"}`}>
@@ -776,9 +781,18 @@ export default function InboxWorkspace({ openConversationId = null, openResident
                               greenBubble={!outbound}
                             />
                           )}
-                          {message.body && !(message.mediaRef && isMediaPlaceholder(message.body)) ? (
+                          {message.body && !hideBody ? (
                             <div className="whitespace-pre-wrap break-words">{message.body}</div>
                           ) : null}
+                          {location && (
+                            <LocationAttachment
+                              location={location}
+                              conversationId={selectedConversation.id}
+                              senderName={outbound ? "צוות חירום" : titleFor(selectedConversation)}
+                              residentId={selectedResident?.id || selectedConversation.residentId || null}
+                              className={message.body && !hideBody ? "mt-2" : "mb-1"}
+                            />
+                          )}
                           <div className={`mt-1 flex items-center gap-1 text-[10px] ${failed ? "text-red-600" : "text-[var(--v2-muted)]"}`}>
                             <span>{time ? time.toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit" }) : ""}</span>
                             {outbound && (
