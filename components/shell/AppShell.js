@@ -4,7 +4,7 @@ import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { signOut } from "firebase/auth";
-import { doc, serverTimestamp, setDoc } from "firebase/firestore";
+import { collection, doc, onSnapshot, query, serverTimestamp, setDoc, where } from "firebase/firestore";
 import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors } from "@dnd-kit/core";
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { restrictToParentElement, restrictToVerticalAxis } from "@dnd-kit/modifiers";
@@ -177,6 +177,20 @@ const NAV = [
       </NavIcon>
     ),
   },
+  {
+    href: "/whatsapp",
+    label: "וואטסאפ",
+    icon: (
+      <NavIcon>
+        <path d="M12 3.6a8.4 8.4 0 0 0-7.25 12.65L3.6 20.4l4.3-1.12A8.4 8.4 0 1 0 12 3.6Z" />
+        <path
+          d="M9.3 8.6c.3-.3.75-.3 1 .05l.75 1.1c.2.3.15.7-.1.95l-.4.4c.45.95 1.2 1.7 2.15 2.15l.4-.4c.25-.25.65-.3.95-.1l1.1.75c.35.25.35.7.05 1l-.55.55c-.5.5-1.25.6-1.9.3a7.6 7.6 0 0 1-3.75-3.75c-.3-.65-.2-1.4.3-1.9Z"
+          fill="currentColor"
+          stroke="none"
+        />
+      </NavIcon>
+    ),
+  },
 ];
 
 function orderNav(items, savedHrefs) {
@@ -227,6 +241,9 @@ function SortableNavRow({ item, active, counts }) {
         {item.href === "/tasks" && counts.overdue > 0 && (
           <span className="ms-auto rounded-full bg-[var(--v2-ink)] px-1.5 text-[10px] text-white">{counts.overdue}</span>
         )}
+        {item.href === "/whatsapp" && counts.unreadChats > 0 && (
+          <span className="ms-auto rounded-full bg-[var(--v2-cyan)] px-1.5 text-[10px] font-bold text-white">{counts.unreadChats}</span>
+        )}
       </Link>
     </div>
   );
@@ -258,6 +275,7 @@ export default function AppShell({ children }) {
   const [savingEmergency, setSavingEmergency] = useState(false);
   const [elapsedClock, setElapsedClock] = useState("00:00:00");
   const [wallClock, setWallClock] = useState("");
+  const [unreadChats, setUnreadChats] = useState(0);
   const role = currentUserData?.role || "";
   const isAdmin = role === "admin";
   const drillClock = useDrillClock({ isAdmin });
@@ -278,12 +296,22 @@ export default function AppShell({ children }) {
     if (!currentUser) router.replace("/login");
   }, [currentUser, router]);
 
+  useEffect(() => {
+    if (!currentUser) return undefined;
+    const q = query(collection(db, "conversationUserStates"), where("userId", "==", currentUser.uid));
+    return onSnapshot(
+      q,
+      (snap) => setUnreadChats(snap.docs.filter((d) => (Number(d.data()?.unreadCount) || 0) > 0).length),
+      () => setUnreadChats(0)
+    );
+  }, [currentUser]);
+
   const counts = useMemo(() => {
     const needHelp = (residents || []).filter((row) => NEED_HELP_STATUSES.includes(residentStatus(row))).length;
     const overdue = (tasks || []).filter((task) => !task.done && task.dueDate && toDate(task.dueDate) < new Date()).length;
     const openEvents = (eventLogs || []).filter((event) => event.status && event.status !== "טופל").length;
-    return { needHelp, overdue, openEvents };
-  }, [residents, tasks, eventLogs]);
+    return { needHelp, overdue, openEvents, unreadChats };
+  }, [residents, tasks, eventLogs, unreadChats]);
 
   const eventStart = useMemo(() => (eventLogs?.[0] ? toDate(eventLogs[0].createdAt) : null), [eventLogs]);
   useEffect(() => {
@@ -551,13 +579,17 @@ export default function AppShell({ children }) {
           </main>
         </div>
 
-        <nav className="fixed bottom-0 right-0 left-0 z-30 grid grid-cols-5 border-t border-[var(--v2-line)] bg-white/90 pb-[env(safe-area-inset-bottom)] shadow-[0_-6px_20px_rgba(27,58,120,0.08)] backdrop-blur-md md:hidden">
+        <nav
+          className="fixed bottom-0 right-0 left-0 z-30 grid border-t border-[var(--v2-line)] bg-white/90 pb-[env(safe-area-inset-bottom)] shadow-[0_-6px_20px_rgba(27,58,120,0.08)] backdrop-blur-md md:hidden"
+          style={{ gridTemplateColumns: `repeat(${navItems.length}, minmax(0, 1fr))` }}
+        >
           {navItems.map((tab) => {
             const active = navActive(tab.href);
             const badge =
               tab.href === "/status" ? { value: counts.openEvents, color: "v2-chip" }
               : tab.href === "/residents" ? { value: counts.needHelp, color: "v2-chip" }
               : tab.href === "/tasks" ? { value: counts.overdue, color: "bg-[var(--v2-ink)] text-white" }
+              : tab.href === "/whatsapp" ? { value: counts.unreadChats, color: "bg-[var(--v2-cyan)] text-white" }
               : null;
             return (
               <Link key={tab.href} href={tab.href} className="flex flex-col items-center gap-0.5 pb-1 pt-1.5">
