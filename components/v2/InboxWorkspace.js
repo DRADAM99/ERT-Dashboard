@@ -52,6 +52,7 @@ import TemplatePicker from "@/components/v2/inbox/TemplatePicker";
 import ProviderSettings from "@/components/v2/inbox/ProviderSettings";
 import ResponderPrefixToggle from "@/components/v2/inbox/ResponderPrefixToggle";
 import CreateEventLogModal from "@/components/v2/inbox/CreateEventLogModal";
+import CreateTaskFromChatModal from "@/components/v2/inbox/CreateTaskFromChatModal";
 
 const FILTERS = [
   { id: "all", label: "הכל" },
@@ -195,6 +196,7 @@ export default function InboxWorkspace({ openConversationId = null, openResident
   const [templateOpen, setTemplateOpen] = useState(false);
   const [providerOpen, setProviderOpen] = useState(false);
   const [eventLogOpen, setEventLogOpen] = useState(false);
+  const [createTaskOpen, setCreateTaskOpen] = useState(false);
   const [newChatOpen, setNewChatOpen] = useState(false);
   const [newChatQuery, setNewChatQuery] = useState("");
   const [responderOverride, setResponderOverride] = useState({ key: "", value: null });
@@ -775,6 +777,9 @@ export default function InboxWorkspace({ openConversationId = null, openResident
                       </button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent dir="rtl" align="end" collisionPadding={12} className="w-[min(13rem,calc(100vw-1.5rem))] bg-white text-right">
+                      <DropdownMenuItem className="text-right font-medium" onSelect={() => setCreateTaskOpen(true)}>
+                        צור משימה חדשה
+                      </DropdownMenuItem>
                       <DropdownMenuItem className="text-right" onSelect={() => setEventLogOpen(true)}>
                         הוסף ליומן אירועים
                       </DropdownMenuItem>
@@ -974,6 +979,14 @@ export default function InboxWorkspace({ openConversationId = null, openResident
         onClose={() => setEventLogOpen(false)}
         conversation={selectedConversation}
         resident={selectedResident}
+        messages={messages}
+      />
+      <CreateTaskFromChatModal
+        open={createTaskOpen && Boolean(selectedConversation)}
+        onClose={() => setCreateTaskOpen(false)}
+        conversation={selectedConversation}
+        resident={selectedResident}
+        conversationTitle={selectedConversation ? titleFor(selectedConversation) : ""}
         messages={messages}
       />
       {isAdmin && (
