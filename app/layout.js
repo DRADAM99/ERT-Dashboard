@@ -46,6 +46,7 @@ export const viewport = {
   // Keep existing PWA preference; search inputs also use ≥16px to avoid iOS zoom.
   maximumScale: 1,
   userScalable: false,
+  viewportFit: "cover",
   themeColor: "#1b3a78",
 };
 

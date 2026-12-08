@@ -9,7 +9,7 @@ export default function RecordOverlay({ open, onClose, children, variant = "shee
       onClick={onClose}
     >
       <div
-        className="absolute inset-x-0 bottom-0 top-12 overflow-auto rounded-t-2xl bg-white pb-[calc(72px+env(safe-area-inset-bottom))] shadow-2xl md:inset-y-0 md:start-0 md:top-[56px] md:bottom-0 md:max-w-[540px] md:rounded-none md:border-e"
+        className="v2-record-sheet absolute inset-x-0 bottom-0 overflow-auto rounded-t-2xl bg-white shadow-2xl md:inset-y-0 md:start-0 md:top-[56px] md:bottom-0 md:max-w-[540px] md:rounded-none md:border-e"
         onClick={(e) => e.stopPropagation()}
       >
         {children}
