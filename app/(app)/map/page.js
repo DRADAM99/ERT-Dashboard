@@ -3,6 +3,7 @@
 import { Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import MapWorkspace from "@/components/v2/MapWorkspace";
+import { parseDashboardMapLocation } from "@/lib/whatsapp/location";
 
 export default function MapPage() {
   return (
@@ -14,5 +15,6 @@ export default function MapPage() {
 
 function MapPageInner() {
   const searchParams = useSearchParams();
-  return <MapWorkspace openResidentId={searchParams.get("open")} />;
+  const sharedLocation = parseDashboardMapLocation(searchParams);
+  return <MapWorkspace openResidentId={searchParams.get("open")} sharedLocation={sharedLocation} />;
 }

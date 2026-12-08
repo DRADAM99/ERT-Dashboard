@@ -8,10 +8,9 @@
     html, body { height: 100%; margin: 0; padding: 0; }
     #header { width: 100vw; background: #fff; text-align: center; padding: 8px 0 0 0; }
     .logo { max-width: 100px; width: 30vw; height: auto; display: block; margin: 0 auto; }
-    #map { height: calc(100vh - 60px); width: 100vw; }
+    #map { height: 100vh; width: 100%; direction: ltr; }
     @media (max-width: 500px) {
       .logo { max-width: 60vw; }
-      #map { height: calc(100vh - 50px); }
     }
     .infowindow-content {
       padding: 5px;
@@ -23,6 +22,80 @@
     .infowindow-content button {
       font-size: 0.9em;
       padding: 3px 8px;
+    }
+    .shared-pin-popup {
+      direction: rtl;
+      text-align: right;
+      font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+      min-width: 210px;
+      max-width: 280px;
+      color: #162336;
+      padding: 2px 2px 4px;
+    }
+    .shared-pin-badge {
+      display: inline-block;
+      margin-bottom: 6px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #fee2e2;
+      color: #991b1b;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .shared-pin-title {
+      margin: 0 0 4px;
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1.3;
+      color: #0f172a;
+    }
+    .shared-pin-meta {
+      margin: 0 0 3px;
+      font-size: 12.5px;
+      line-height: 1.35;
+      color: #334155;
+      word-break: break-word;
+    }
+    .shared-pin-coords {
+      margin: 5px 0 8px;
+      font-size: 11.5px;
+      color: #64748b;
+      direction: ltr;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+    .shared-pin-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+    }
+    .shared-pin-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      color: #1e293b;
+      line-height: 1.2;
+    }
+    .shared-pin-btn:hover {
+      background: #e2e8f0;
+    }
+    .shared-pin-btn-primary {
+      width: 100%;
+      border-color: #1b3a78;
+      background: #1b3a78;
+      color: #fff;
+    }
+    .shared-pin-btn-primary:hover {
+      background: #142c5c;
     }
     .basemap-control {
       margin: 10px;
@@ -66,11 +139,10 @@
   </style>
 </head>
 <body>
-  
-  <div id="map" style="width: 100%; height: calc(100vh - 50px); direction: ltr;"></div>
+  <div id="map"></div>
   <script src="script-map.js" defer></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
   <script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyCPukA3O3gdGwIkw2Rsd2tLiTsPWl3a6TU&callback=initMap" async defer></script>
 </body>
-</html> 
+</html>
