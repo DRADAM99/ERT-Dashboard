@@ -152,6 +152,8 @@ async function getSheetsClient() {
 // Meta credentials (only read when provider is "meta"):
 //   firebase functions:config:set \
 //     meta.token="EAAG..." meta.phone_number_id="493176267222371" meta.graph_version="v21.0"
+// Optional, when the number has more than one Messaging account (sent as messaging_account_id):
+//     meta.messaging_account_id="..."
 // Optional template fallbacks when the settings doc has no name:
 //     mode.live.meta_template="..." mode.drill.meta_template="..." (language: mode.<m>.meta_language)
 
@@ -175,6 +177,7 @@ function resolveMetaGreenEyesConfig(mode, settings, modeConfig) {
     token: String(metaConfig.token || process.env.WHATSAPP_TOKEN || "").trim(),
     phoneNumberId: String(metaConfig.phone_number_id || process.env.WHATSAPP_PHONE_NUMBER_ID || ERT_WHATSAPP_PHONE_NUMBER_ID).trim(),
     graphVersion: String(metaConfig.graph_version || process.env.META_GRAPH_VERSION || "v21.0").trim(),
+    messagingAccountId: String(metaConfig.messaging_account_id || process.env.WHATSAPP_MESSAGING_ACCOUNT_ID || "").trim(),
     templateName: String(template.name || modeConfig.meta_template || "").trim(),
     templateLanguage: String(template.language || modeConfig.meta_language || "he").trim(),
   };
@@ -199,13 +202,16 @@ async function sendMetaTemplate(config, phone) {
           to: phone,
           type: "template",
           template: {name: config.templateName, language: {code: config.templateLanguage}},
+          ...(config.messagingAccountId ? {messaging_account_id: config.messagingAccountId} : {}),
         }),
       },
   );
   const data = await response.json().catch(() => null);
   if (!response.ok) {
     const metaError = (data && data.error) || {};
-    throw new Error(`${metaError.message || "Meta send failed"}${metaError.code ? ` (code ${metaError.code})` : ""}`);
+    const details = metaError.error_data && metaError.error_data.details;
+    throw new Error(`${metaError.message || "Meta send failed"}${metaError.code ? ` (code ${metaError.code})` : ""}` +
+      `${details ? ` — ${details}` : ""}${metaError.fbtrace_id ? ` [fbtrace_id ${metaError.fbtrace_id}]` : ""}`);
   }
   return data && data.messages && data.messages[0] ? data.messages[0].id : null;
 }
