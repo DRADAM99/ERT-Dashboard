@@ -452,7 +452,7 @@ export default function AppShell({ children }) {
   return (
     <TooltipProvider delayDuration={200}>
       <div className="v2-shell flex min-h-[100dvh] flex-col" dir="rtl">
-        <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-[var(--v2-line)] bg-white px-3 pt-[env(safe-area-inset-top)] sm:gap-5 sm:px-5">
+        <header className="v2-header sticky top-0 z-30 flex items-center gap-3 border-b border-[var(--v2-line)] bg-white px-3 sm:gap-5 sm:px-5">
           <div className="flex shrink-0 items-center gap-2.5 text-sm font-bold">
             <img src="/logo.png" alt="לוגו ניהול אירוע חירום" className="v2-logo" />
             <span className="hidden sm:inline">ניהול אירוע חירום</span>
@@ -574,13 +574,14 @@ export default function AppShell({ children }) {
             </button>
           </aside>
 
-          <main className="min-w-0 flex-1 overflow-auto px-3 pb-[calc(72px+env(safe-area-inset-bottom))] pt-4 sm:px-5 md:pb-6">
+          <main className="v2-main min-w-0 flex-1 overflow-auto px-3 pt-4 sm:px-5">
             {children}
           </main>
         </div>
 
         <nav
-          className="fixed bottom-0 right-0 left-0 z-30 grid border-t border-[var(--v2-line)] bg-white/90 pb-[env(safe-area-inset-bottom)] shadow-[0_-6px_20px_rgba(27,58,120,0.08)] backdrop-blur-md md:hidden"
+          aria-label="ניווט ראשי"
+          className="v2-bottom-nav fixed bottom-0 right-0 left-0 z-30 grid border-t border-[var(--v2-line)] bg-white/95 shadow-[0_-6px_20px_rgba(27,58,120,0.08)] backdrop-blur-md md:hidden"
           style={{ gridTemplateColumns: `repeat(${navItems.length}, minmax(0, 1fr))` }}
         >
           {navItems.map((tab) => {
@@ -592,16 +593,21 @@ export default function AppShell({ children }) {
               : tab.href === "/whatsapp" ? { value: counts.unreadChats, color: "bg-[var(--v2-cyan)] text-white" }
               : null;
             return (
-              <Link key={tab.href} href={tab.href} className="flex flex-col items-center gap-0.5 pb-1 pt-1.5">
-                <span className={`relative grid h-7 w-12 place-items-center rounded-full text-base transition ${active ? "v2-nav-on" : "text-[var(--v2-muted)]"}`}>
+              <Link
+                key={tab.href}
+                href={tab.href}
+                aria-current={active ? "page" : undefined}
+                className="v2-bottom-nav-item"
+              >
+                <span className={`v2-bottom-nav-pill ${active ? "v2-nav-on" : "text-[var(--v2-muted)]"}`}>
                   {tab.icon}
                   {badge && badge.value > 0 && (
-                    <span className={`absolute -top-1 -left-1 min-w-[16px] rounded-full px-1 text-center text-[9px] font-bold leading-4 ${badge.color}`}>
+                    <span className={`absolute -top-0.5 -left-0.5 min-w-[17px] rounded-full px-1 text-center text-[10px] font-bold leading-[17px] ${badge.color}`}>
                       {badge.value}
                     </span>
                   )}
                 </span>
-                <span className={`text-[10px] ${active ? "font-semibold text-[var(--v2-accent)]" : "text-[var(--v2-muted)]"}`}>{tab.label}</span>
+                <span className={`v2-bottom-nav-label ${active ? "font-semibold text-[var(--v2-accent)]" : "text-[var(--v2-muted)]"}`}>{tab.label}</span>
               </Link>
             );
           })}

@@ -154,9 +154,14 @@ function ListAvatar({ label, onMarkUnread }) {
 
 function WindowBadge({ window: state }) {
   if (state.open) {
+    const remaining = formatWindowRemaining(state.remainingMs);
     return (
       <span className="v2-wa-window v2-wa-window-open" title={`נסגר ב-${state.closesAt?.toLocaleString("he-IL")}`}>
-        <i className="v2-dot v2-st-ok" /> חלון 24 ש׳ פתוח · נותרו {formatWindowRemaining(state.remainingMs)}
+        <i className="v2-dot v2-st-ok shrink-0" />
+        <span className="truncate">
+          <span className="hidden md:inline">חלון 24 ש׳ פתוח · נותרו {remaining}</span>
+          <span className="md:hidden">חלון פתוח · {remaining}</span>
+        </span>
       </span>
     );
   }
@@ -165,7 +170,11 @@ function WindowBadge({ window: state }) {
       className="v2-wa-window v2-wa-window-closed"
       title={state.lastInboundAt ? `הודעה אחרונה מהתושב: ${state.lastInboundAt.toLocaleString("he-IL")}` : "התושב עוד לא כתב"}
     >
-      <i className="v2-dot v2-st-empty" /> חלון 24 ש׳ סגור · תבניות בלבד
+      <i className="v2-dot v2-st-empty shrink-0" />
+      <span className="truncate">
+        <span className="hidden md:inline">חלון 24 ש׳ סגור · תבניות בלבד</span>
+        <span className="md:hidden">חלון סגור · תבניות</span>
+      </span>
     </span>
   );
 }
@@ -571,7 +580,7 @@ export default function InboxWorkspace({ openConversationId = null, openResident
   }, [composer, showTextSend]);
 
   return (
-    <div className="v2-wa flex h-[calc(100dvh-144px-env(safe-area-inset-bottom))] flex-col gap-3 md:h-[calc(100dvh-96px)]">
+    <div className="v2-wa flex flex-col gap-3">
       <div className="v2-toolbar mb-0 shrink-0">
         <div>
           <h1 className="v2-h1">וואטסאפ</h1>
@@ -696,7 +705,7 @@ export default function InboxWorkspace({ openConversationId = null, openResident
 
         <div
           className={`v2-wa-thread min-h-0 min-w-0 flex-col md:flex md:flex-1 ${
-            selectedId ? "flex max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:top-14 max-md:z-40 max-md:bg-white" : "hidden"
+            selectedId ? "v2-wa-thread-open flex max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-40 max-md:bg-white" : "hidden"
           }`}
         >
           {!selectedConversation ? (
@@ -705,115 +714,125 @@ export default function InboxWorkspace({ openConversationId = null, openResident
             </div>
           ) : (
             <>
-              <div className="shrink-0 border-b border-[var(--v2-line)] bg-white px-3 py-2.5">
-                <div className="flex flex-wrap items-center gap-2">
+              <div className="v2-wa-header shrink-0 border-b border-[var(--v2-line)] bg-white px-3 py-2 md:py-2.5">
+                <div className="v2-wa-header-main flex min-w-0 flex-1 items-center gap-2">
                   <button
                     type="button"
-                    className="v2-btn v2-btn-sm shrink-0 md:hidden"
+                    className="v2-btn v2-btn-sm v2-wa-back shrink-0 md:hidden"
                     onClick={() => setSelectedId(null)}
                     aria-label="חזרה לרשימת השיחות"
                   >
                     → חזרה
                   </button>
                   <div className="min-w-0 flex-1">
-                    <h2 className="truncate text-base font-bold">{titleFor(selectedConversation)}</h2>
-                    <p className="flex flex-wrap items-center gap-x-2 text-xs text-[var(--v2-muted)]">
-                      <span dir="ltr">{formatWhatsAppPhone(selectedConversation.customerPhone)}</span>
-                      {selectedConversation.profileName && <span>· {selectedConversation.profileName}</span>}
-                      {closed && <span className="v2-badge v2-badge-red">סגורה</span>}
+                    <div className="flex min-w-0 items-center gap-1.5">
+                      <h2 className="truncate text-[15px] font-bold leading-snug md:text-base">{titleFor(selectedConversation)}</h2>
+                      {closed && <span className="v2-badge v2-badge-red shrink-0">סגורה</span>}
+                    </div>
+                    <p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs leading-snug text-[var(--v2-muted)]">
+                      <span className="shrink-0 whitespace-nowrap" dir="ltr">
+                        {formatWhatsAppPhone(selectedConversation.customerPhone)}
+                      </span>
+                      {selectedConversation.profileName && (
+                        <span className="min-w-0 truncate">· {selectedConversation.profileName}</span>
+                      )}
                     </p>
                   </div>
+                </div>
+                <div className="v2-wa-header-controls flex min-w-0 flex-wrap items-center justify-between gap-1.5 md:gap-2">
                   <WindowBadge window={windowState} />
-                  <button
-                    type="button"
-                    className="v2-btn v2-btn-sm shrink-0"
-                    onClick={() => setEventLogOpen(true)}
-                    title="הוסף ליומן אירועים"
-                    aria-label="הוסף ליומן אירועים"
-                  >
-                    <ClipboardPlus className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span className="hidden sm:inline">הוסף ליומן אירועים</span>
-                    <span className="sm:hidden">ליומן</span>
-                  </button>
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <button type="button" className={`v2-btn v2-btn-sm ${isMine(selectedConversation) ? "v2-btn-primary" : ""}`}>
-                        <span className="max-w-36 truncate">{assignLabel}</span> ⌄
-                      </button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent dir="rtl" align="end" collisionPadding={12} className="w-[min(15rem,calc(100vw-1.5rem))] bg-white text-right">
-                      <DropdownMenuLabel>שיוך השיחה למשתמש</DropdownMenuLabel>
-                      <DropdownMenuSeparator />
-                      {assignmentUsers.map((user) => {
-                        const label = user.alias || user.email;
-                        const isMe = user.id === currentUser?.uid;
-                        return (
-                          <DropdownMenuItem
-                            key={user.id}
-                            className="justify-between text-right"
-                            onSelect={() =>
-                              performAction(CONVERSATION_ACTIONS.ASSIGN, { assigneeId: user.id }, isMe ? "השיחה שויכה אליי" : `השיחה שויכה ל${label}`)
-                            }
-                          >
-                            <span className="min-w-0 truncate">{isMe ? `אני · ${label}` : label}</span>
-                            {assignedUser?.id === user.id && <span aria-label="משויך כעת">✓</span>}
-                          </DropdownMenuItem>
-                        );
-                      })}
-                      {selectedConversation.assignedTo && (
-                        <>
-                          <DropdownMenuSeparator />
-                          <DropdownMenuItem className="text-right" onSelect={() => performAction(CONVERSATION_ACTIONS.UNASSIGN, {}, "השיוך בוטל")}>
-                            ביטול שיוך
-                          </DropdownMenuItem>
-                        </>
-                      )}
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <button type="button" className="v2-btn v2-btn-sm" aria-label="פעולות נוספות בשיחה">
-                        פעולות ⌄
-                      </button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent dir="rtl" align="end" collisionPadding={12} className="w-[min(13rem,calc(100vw-1.5rem))] bg-white text-right">
-                      <DropdownMenuItem className="text-right font-medium" onSelect={() => setCreateTaskOpen(true)}>
-                        צור משימה חדשה
-                      </DropdownMenuItem>
-                      <DropdownMenuItem className="text-right" onSelect={() => setEventLogOpen(true)}>
-                        הוסף ליומן אירועים
-                      </DropdownMenuItem>
-                      <DropdownMenuSeparator />
-                      <DropdownMenuItem
-                        className="text-right"
-                        onSelect={() =>
-                          performAction(
-                            isPinned(selectedConversation) ? CONVERSATION_ACTIONS.UNPIN : CONVERSATION_ACTIONS.PIN,
-                            {},
-                            isPinned(selectedConversation) ? "הנעיצה בוטלה" : "השיחה ננעצה"
-                          )
-                        }
-                      >
-                        {isPinned(selectedConversation) ? "בטל נעיצה" : "נעץ שיחה"}
-                      </DropdownMenuItem>
-                      <DropdownMenuItem className="text-right" onSelect={() => markUnread(selectedConversation.id)}>
-                        סימון כלא נקרא
-                      </DropdownMenuItem>
-                      <DropdownMenuItem className="text-right" onSelect={() => setPanelOpen((v) => !v)}>
-                        {panelOpen ? "הסתר פרטי תושב" : "הצג פרטי תושב"}
-                      </DropdownMenuItem>
-                      <DropdownMenuSeparator />
-                      {closed ? (
-                        <DropdownMenuItem className="text-right" onSelect={() => performAction(CONVERSATION_ACTIONS.REOPEN, {}, "השיחה נפתחה מחדש")}>
-                          פתח מחדש
+                  <div className="v2-wa-header-actions flex shrink-0 items-center gap-1.5">
+                    <button
+                      type="button"
+                      className="v2-btn v2-btn-sm shrink-0"
+                      onClick={() => setEventLogOpen(true)}
+                      title="הוסף ליומן אירועים"
+                      aria-label="הוסף ליומן אירועים"
+                    >
+                      <ClipboardPlus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <span className="hidden sm:inline">הוסף ליומן אירועים</span>
+                      <span className="sm:hidden">ליומן</span>
+                    </button>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <button type="button" className={`v2-btn v2-btn-sm ${isMine(selectedConversation) ? "v2-btn-primary" : ""}`}>
+                          <span className="max-w-[6.5rem] truncate md:max-w-36">{assignLabel}</span> ⌄
+                        </button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent dir="rtl" align="end" collisionPadding={12} className="w-[min(15rem,calc(100vw-1.5rem))] bg-white text-right">
+                        <DropdownMenuLabel>שיוך השיחה למשתמש</DropdownMenuLabel>
+                        <DropdownMenuSeparator />
+                        {assignmentUsers.map((user) => {
+                          const label = user.alias || user.email;
+                          const isMe = user.id === currentUser?.uid;
+                          return (
+                            <DropdownMenuItem
+                              key={user.id}
+                              className="justify-between text-right"
+                              onSelect={() =>
+                                performAction(CONVERSATION_ACTIONS.ASSIGN, { assigneeId: user.id }, isMe ? "השיחה שויכה אליי" : `השיחה שויכה ל${label}`)
+                              }
+                            >
+                              <span className="min-w-0 truncate">{isMe ? `אני · ${label}` : label}</span>
+                              {assignedUser?.id === user.id && <span aria-label="משויך כעת">✓</span>}
+                            </DropdownMenuItem>
+                          );
+                        })}
+                        {selectedConversation.assignedTo && (
+                          <>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem className="text-right" onSelect={() => performAction(CONVERSATION_ACTIONS.UNASSIGN, {}, "השיוך בוטל")}>
+                              ביטול שיוך
+                            </DropdownMenuItem>
+                          </>
+                        )}
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <button type="button" className="v2-btn v2-btn-sm shrink-0" aria-label="פעולות נוספות בשיחה">
+                          פעולות ⌄
+                        </button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent dir="rtl" align="end" collisionPadding={12} className="w-[min(13rem,calc(100vw-1.5rem))] bg-white text-right">
+                        <DropdownMenuItem className="text-right font-medium" onSelect={() => setCreateTaskOpen(true)}>
+                          צור משימה חדשה
                         </DropdownMenuItem>
-                      ) : (
-                        <DropdownMenuItem className="text-right" onSelect={() => performAction(CONVERSATION_ACTIONS.CLOSE, {}, "השיחה נסגרה")}>
-                          סגור שיחה
+                        <DropdownMenuItem className="text-right" onSelect={() => setEventLogOpen(true)}>
+                          הוסף ליומן אירועים
                         </DropdownMenuItem>
-                      )}
-                    </DropdownMenuContent>
-                  </DropdownMenu>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem
+                          className="text-right"
+                          onSelect={() =>
+                            performAction(
+                              isPinned(selectedConversation) ? CONVERSATION_ACTIONS.UNPIN : CONVERSATION_ACTIONS.PIN,
+                              {},
+                              isPinned(selectedConversation) ? "הנעיצה בוטלה" : "השיחה ננעצה"
+                            )
+                          }
+                        >
+                          {isPinned(selectedConversation) ? "בטל נעיצה" : "נעץ שיחה"}
+                        </DropdownMenuItem>
+                        <DropdownMenuItem className="text-right" onSelect={() => markUnread(selectedConversation.id)}>
+                          סימון כלא נקרא
+                        </DropdownMenuItem>
+                        <DropdownMenuItem className="text-right" onSelect={() => setPanelOpen((v) => !v)}>
+                          {panelOpen ? "הסתר פרטי תושב" : "הצג פרטי תושב"}
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                        {closed ? (
+                          <DropdownMenuItem className="text-right" onSelect={() => performAction(CONVERSATION_ACTIONS.REOPEN, {}, "השיחה נפתחה מחדש")}>
+                            פתח מחדש
+                          </DropdownMenuItem>
+                        ) : (
+                          <DropdownMenuItem className="text-right" onSelect={() => performAction(CONVERSATION_ACTIONS.CLOSE, {}, "השיחה נסגרה")}>
+                            סגור שיחה
+                          </DropdownMenuItem>
+                        )}
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </div>
                 </div>
               </div>
 
