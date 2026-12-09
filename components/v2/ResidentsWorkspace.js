@@ -29,6 +29,7 @@ import {
 } from "@/lib/residents";
 import { relativeTime, residentStatusDotClass, toDate } from "@/components/v2/format";
 import ResidentRecord from "@/components/v2/ResidentRecord";
+import ModalFrame from "@/components/v2/ModalFrame";
 import RecordOverlay from "@/components/v2/RecordOverlay";
 
 const ADVANCED_FILTER_FIELDS = ["שכונה", "הורה/ילד", "סטטוס מגורים"];
@@ -1058,65 +1059,67 @@ export default function ResidentsWorkspace({ view, onViewChange, openResidentId,
         </RecordOverlay>
       )}
 
-      {assignResident && (
-        <div className="v2-modal" onClick={closeAssign}>
-          <form
-            className="v2-card max-h-[90vh] max-w-lg overflow-auto p-4"
-            onClick={(event) => event.stopPropagation()}
-            onSubmit={submitAssign}
-            dir="rtl"
-          >
-            <h2 className="v2-h1">הקצאת משימה</h2>
-            <p className="v2-sub">תושב: {residentName(assignResident)}</p>
-            <div className="v2-fields">
-              <label className="span-2">
-                <span className="v2-label">כותרת המשימה</span>
-                <input
-                  className="v2-search"
-                  style={{ width: "100%", minWidth: 0 }}
-                  value={assignForm.title}
-                  onChange={(e) => setAssignForm((prev) => ({ ...prev, title: e.target.value }))}
-                  placeholder="הזן כותרת משימה…"
-                  required
-                  autoFocus
-                />
-              </label>
-              <label>
-                <span className="v2-label">קטגוריה</span>
-                <select
-                  className="v2-select"
-                  value={assignForm.category}
-                  onChange={(e) => setAssignForm((prev) => ({ ...prev, category: e.target.value }))}
-                >
-                  {categories.map((item) => (
-                    <option key={item} value={item}>{item}</option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                <span className="v2-label">עדיפות</span>
-                <select
-                  className="v2-select"
-                  value={assignForm.priority}
-                  onChange={(e) => setAssignForm((prev) => ({ ...prev, priority: e.target.value }))}
-                >
-                  <option value="דחוף">דחוף</option>
-                  <option value="רגיל">רגיל</option>
-                  <option value="נמוך">נמוך</option>
-                </select>
-              </label>
-            </div>
-            <div className="v2-row mt-3">
-              <button className="v2-btn v2-btn-primary" type="submit" disabled={savingAssign || !assignForm.title.trim()}>
-                צור משימה
-              </button>
-              <button className="v2-btn" type="button" onClick={closeAssign} disabled={savingAssign}>
-                ביטול
-              </button>
-            </div>
-          </form>
+      <ModalFrame
+        open={Boolean(assignResident)}
+        onClose={closeAssign}
+        as="form"
+        onSubmit={submitAssign}
+        size="md"
+        busy={savingAssign}
+        title="הקצאת משימה"
+        subtitle={assignResident ? `תושב: ${residentName(assignResident)}` : null}
+        footer={
+          <>
+            <button
+              className="v2-btn v2-btn-primary flex-1 sm:flex-initial"
+              type="submit"
+              disabled={savingAssign || !assignForm.title.trim()}
+            >
+              {savingAssign ? "יוצר…" : "צור משימה"}
+            </button>
+            <button className="v2-btn" type="button" onClick={closeAssign} disabled={savingAssign}>
+              ביטול
+            </button>
+          </>
+        }
+      >
+        <div className="v2-fields">
+          <label className="span-2">
+            <span className="v2-label">כותרת המשימה</span>
+            <input
+              className="v2-search w-full min-w-0"
+              value={assignForm.title}
+              onChange={(e) => setAssignForm((prev) => ({ ...prev, title: e.target.value }))}
+              placeholder="הזן כותרת משימה…"
+              required
+            />
+          </label>
+          <label>
+            <span className="v2-label">קטגוריה</span>
+            <select
+              className="v2-select w-full"
+              value={assignForm.category}
+              onChange={(e) => setAssignForm((prev) => ({ ...prev, category: e.target.value }))}
+            >
+              {categories.map((item) => (
+                <option key={item} value={item}>{item}</option>
+              ))}
+            </select>
+          </label>
+          <label>
+            <span className="v2-label">עדיפות</span>
+            <select
+              className="v2-select w-full"
+              value={assignForm.priority}
+              onChange={(e) => setAssignForm((prev) => ({ ...prev, priority: e.target.value }))}
+            >
+              <option value="דחוף">דחוף</option>
+              <option value="רגיל">רגיל</option>
+              <option value="נמוך">נמוך</option>
+            </select>
+          </label>
         </div>
-      )}
+      </ModalFrame>
     </div>
   );
 }

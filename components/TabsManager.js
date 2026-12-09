@@ -64,20 +64,20 @@ export function TabsManager({ isOpen, onClose, userTabs, onTabsChange }) {
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-[425px]">
+      <DialogContent className="bg-white sm:max-w-[425px]" dir="rtl">
         <DialogHeader>
           <DialogTitle className="text-lg font-semibold">ניהול תגיות</DialogTitle>
         </DialogHeader>
         <div className="space-y-3 mt-4">
           {userTabs.map(tab => (
-            <div key={tab.id} className="flex items-center justify-between p-3 rounded-lg border border-gray-200 bg-white shadow-sm">
+            <div key={tab.id} className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-lg border border-gray-200 bg-white shadow-sm">
               {editingTab?.id === tab.id ? (
                 // Edit mode
-                <div className="flex items-center gap-3 w-full">
+                <div className="flex flex-wrap items-center gap-2.5 w-full">
                   <Input
                     value={editName}
                     onChange={(e) => setEditName(e.target.value)}
-                    className="h-9 text-sm"
+                    className="h-9 min-w-[140px] flex-1 text-base sm:text-sm"
                     placeholder="שם התגית"
                   />
                   <div className="flex gap-2">

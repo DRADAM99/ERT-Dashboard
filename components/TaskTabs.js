@@ -168,18 +168,20 @@ export function TaskTabs({ taskId, currentUser }) {
           </Button>
         </PopoverTrigger>
         <PopoverContent 
-          className="w-80 p-3"
+          className="w-[min(20rem,calc(100vw-1.5rem))] bg-white p-3"
           side="bottom"
           align="start"
+          collisionPadding={12}
+          dir="rtl"
         >
           <div className="space-y-2">
             <h3 className="font-medium text-sm mb-3">ניהול תגיות</h3>
             <div className="space-y-2">
               {userTabs.map(tab => (
-                <div key={tab.id} className="flex items-center gap-2 group">
+                <div key={tab.id} className="flex flex-wrap items-center gap-2 group">
                   <Input
                     defaultValue={tab.name}
-                    className="h-7 text-sm"
+                    className="h-8 min-w-[110px] flex-1 text-base sm:text-sm"
                     onBlur={async (e) => {
                       if (e.target.value !== tab.name) {
                         try {
@@ -244,13 +246,12 @@ export function TaskTabs({ taskId, currentUser }) {
             </div>
             {/* Add new tag section */}
             {isAdding ? (
-              <form onSubmit={handleCreateTab} className="flex items-center gap-2 mt-3 pt-3 border-t">
+              <form onSubmit={handleCreateTab} className="flex flex-wrap items-center gap-2 mt-3 pt-3 border-t">
                 <Input
                   value={newTabName}
                   onChange={(e) => setNewTabName(e.target.value)}
                   placeholder="שם התגית"
-                  className="h-7 text-sm"
-                  autoFocus
+                  className="h-8 min-w-[110px] flex-1 text-base sm:text-sm"
                   onKeyDown={e => { if (e.key === ' ' || e.code === 'Space') e.stopPropagation(); }}
                 />
                 <div className="flex gap-1">
@@ -308,10 +309,12 @@ export function TaskTabs({ taskId, currentUser }) {
             <Button variant="outline" size="sm" className="h-7 w-7 p-0 border-gray-300 text-gray-700 hover:bg-gray-100" aria-label="הוסף תגית">+</Button>
           </PopoverTrigger>
           <PopoverContent 
-            className="bg-white border border-gray-200 rounded-lg shadow-md p-2 min-w-[150px]"
+            className="bg-white border border-gray-200 rounded-lg shadow-md p-2 min-w-[150px] max-w-[calc(100vw-1.5rem)]"
             side="top"
             sideOffset={5}
             align="end"
+            collisionPadding={12}
+            dir="rtl"
             style={{ boxShadow: '0 8px 24px rgba(0,0,0,0.18)' }}
           >
             {userTabs.map(tab => (

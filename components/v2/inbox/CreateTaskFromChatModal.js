@@ -17,6 +17,7 @@ import {
   residentStatus,
 } from "@/lib/residents";
 import { MESSAGE_DIRECTION, formatWhatsAppPhone } from "@/lib/whatsapp/constants";
+import ModalFrame from "@/components/v2/ModalFrame";
 
 const TASK_PRIORITIES = ["דחוף", "רגיל", "נמוך"];
 const TASK_STATUSES = ["מחכה", "בטיפול", "טופל"];
@@ -175,18 +176,6 @@ export default function CreateTaskFromChatModal({
     });
   }, [open, conversationId]);
 
-  useEffect(() => {
-    if (!open) return undefined;
-    const onKeyDown = (event) => {
-      if (event.key === "Escape" && !saving) {
-        event.stopPropagation();
-        onClose?.();
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [open, saving, onClose]);
-
   if (!open || !conversation) return null;
 
   const handleSubmit = async (event) => {
@@ -280,188 +269,162 @@ export default function CreateTaskFromChatModal({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
-      onClick={() => {
-        if (!saving) onClose?.();
-      }}
-    >
-      <div
-        className="max-h-[90dvh] w-full max-w-lg overflow-auto rounded-2xl bg-white p-4 text-[var(--v2-ink,#1a2e52)] shadow-xl"
-        dir="rtl"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="create-task-from-chat-title"
-        onClick={(event) => event.stopPropagation()}
-      >
-        <div className="mb-2 flex items-center justify-between gap-2">
-          <h3 id="create-task-from-chat-title" className="text-base font-bold">
-            יצירת משימה חדשה מהשיחה
-          </h3>
+    <ModalFrame
+      open={open && Boolean(conversation)}
+      onClose={onClose}
+      as="form"
+      onSubmit={handleSubmit}
+      size="md"
+      busy={saving}
+      title="יצירת משימה חדשה מהשיחה"
+      titleId="create-task-from-chat-title"
+      footer={
+        <>
           <button
-            type="button"
-            className="text-[var(--v2-muted)] hover:text-[var(--v2-ink)]"
-            aria-label="סגירה"
-            disabled={saving}
-            onClick={onClose}
+            type="submit"
+            className="v2-btn v2-btn-primary flex-1 sm:flex-initial"
+            disabled={saving || !form.title.trim() || !form.department}
           >
-            ✕
+            {saving ? "יוצר משימה…" : "צור משימה"}
           </button>
-        </div>
-
-        <div className="mb-3 flex flex-wrap items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50/70 px-3 py-2 text-xs text-emerald-950">
-          <FaWhatsapp className="h-4 w-4 shrink-0 text-emerald-600" />
-          <span className="font-semibold">שיחה מקושרת:</span>
-          <span className="truncate">{displayTitle}</span>
-          {formattedPhone && (
-            <span className="text-emerald-800/80" dir="ltr">
-              {formattedPhone}
-            </span>
-          )}
-        </div>
-
-        <form onSubmit={handleSubmit}>
-          <div className="v2-fields">
-            <label className="span-2">
-              <span className="v2-label">כותרת *</span>
-              <input
-                className="v2-search w-full"
-                style={{ minWidth: 0 }}
-                value={form.title}
-                onChange={(event) => setForm((prev) => ({ ...prev, title: event.target.value }))}
-                placeholder="תיאור קצר של המשימה"
-                required
-                autoFocus
-              />
-            </label>
-
-            <label className="span-2">
-              <span className="v2-label">פירוט</span>
-              <textarea
-                className="v2-textarea"
-                rows={5}
-                value={form.subtitle}
-                onChange={(event) => setForm((prev) => ({ ...prev, subtitle: event.target.value }))}
-                placeholder="פרטים נוספים והקשר מהשיחה…"
-              />
-            </label>
-
-            <label>
-              <span className="v2-label">מחלקה *</span>
-              <select
-                className="v2-select"
-                value={form.department}
-                onChange={(event) => setForm((prev) => ({ ...prev, department: event.target.value }))}
-                required
-              >
-                {departments.map((dept) => (
-                  <option key={dept} value={dept}>
-                    {dept}
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            <label>
-              <span className="v2-label">עדיפות</span>
-              <select
-                className="v2-select"
-                value={form.priority}
-                onChange={(event) => setForm((prev) => ({ ...prev, priority: event.target.value }))}
-              >
-                {TASK_PRIORITIES.map((priority) => (
-                  <option key={priority} value={priority}>
-                    {priority}
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            <label>
-              <span className="v2-label">סטטוס</span>
-              <select
-                className="v2-select"
-                value={form.status}
-                onChange={(event) => setForm((prev) => ({ ...prev, status: event.target.value }))}
-              >
-                {TASK_STATUSES.map((status) => (
-                  <option key={status} value={status}>
-                    {status}
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            <label>
-              <span className="v2-label">שיוך לאחראי</span>
-              <select
-                className="v2-select"
-                value={form.assigneeId}
-                onChange={(event) => setForm((prev) => ({ ...prev, assigneeId: event.target.value }))}
-              >
-                <option value="">כל המחלקה</option>
-                {staffUsers.map((user) => {
-                  const label = user.alias || user.email;
-                  const suffix = user.department ? ` (${user.department})` : "";
-                  const prefix = user.id === currentUser?.uid ? "אני · " : "";
-                  return (
-                    <option key={user.id} value={user.id}>
-                      {`${prefix}${label}${suffix}`}
-                    </option>
-                  );
-                })}
-              </select>
-            </label>
-
-            <label>
-              <span className="v2-label">תאריך יעד</span>
-              <input
-                className="v2-search w-full"
-                style={{ minWidth: 0 }}
-                type="date"
-                value={form.date}
-                onChange={(event) => setForm((prev) => ({ ...prev, date: event.target.value }))}
-              />
-            </label>
-
-            <label>
-              <span className="v2-label">שעת יעד</span>
-              <input
-                className="v2-search w-full"
-                style={{ minWidth: 0 }}
-                type="time"
-                value={form.time}
-                onChange={(event) => setForm((prev) => ({ ...prev, time: event.target.value }))}
-              />
-            </label>
-
-            <label className="span-2">
-              <span className="v2-label">קישור (אופציונלי)</span>
-              <input
-                className="v2-search w-full"
-                style={{ minWidth: 0 }}
-                value={form.link}
-                onChange={(event) => setForm((prev) => ({ ...prev, link: event.target.value }))}
-                placeholder="https://..."
-                dir="ltr"
-              />
-            </label>
-          </div>
-
-          <div className="mt-4 flex justify-start gap-2">
-            <button
-              type="submit"
-              className="v2-btn v2-btn-primary"
-              disabled={saving || !form.title.trim() || !form.department}
-            >
-              {saving ? "יוצר משימה…" : "צור משימה"}
-            </button>
-            <button type="button" className="v2-btn" disabled={saving} onClick={onClose}>
-              ביטול
-            </button>
-          </div>
-        </form>
+          <button type="button" className="v2-btn" disabled={saving} onClick={onClose}>
+            ביטול
+          </button>
+        </>
+      }
+    >
+      <div className="mb-3 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-emerald-200 bg-emerald-50/70 px-3 py-2 text-xs text-emerald-950">
+        <FaWhatsapp className="h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
+        <span className="shrink-0 font-semibold">שיחה מקושרת:</span>
+        <span className="min-w-0 break-words font-medium">{displayTitle}</span>
+        {formattedPhone && (
+          <span className="shrink-0 text-emerald-800/80" dir="ltr">
+            {formattedPhone}
+          </span>
+        )}
       </div>
-    </div>
+
+      <div className="v2-fields">
+        <label className="span-2">
+          <span className="v2-label">כותרת *</span>
+          <input
+            className="v2-search w-full min-w-0"
+            value={form.title}
+            onChange={(event) => setForm((prev) => ({ ...prev, title: event.target.value }))}
+            placeholder="תיאור קצר של המשימה"
+            required
+          />
+        </label>
+
+        <label className="span-2">
+          <span className="v2-label">פירוט</span>
+          <textarea
+            className="v2-textarea"
+            rows={4}
+            value={form.subtitle}
+            onChange={(event) => setForm((prev) => ({ ...prev, subtitle: event.target.value }))}
+            placeholder="פרטים נוספים והקשר מהשיחה…"
+          />
+        </label>
+
+        <label>
+          <span className="v2-label">מחלקה *</span>
+          <select
+            className="v2-select"
+            value={form.department}
+            onChange={(event) => setForm((prev) => ({ ...prev, department: event.target.value }))}
+            required
+          >
+            {departments.map((dept) => (
+              <option key={dept} value={dept}>
+                {dept}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <label>
+          <span className="v2-label">עדיפות</span>
+          <select
+            className="v2-select"
+            value={form.priority}
+            onChange={(event) => setForm((prev) => ({ ...prev, priority: event.target.value }))}
+          >
+            {TASK_PRIORITIES.map((priority) => (
+              <option key={priority} value={priority}>
+                {priority}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <label>
+          <span className="v2-label">סטטוס</span>
+          <select
+            className="v2-select"
+            value={form.status}
+            onChange={(event) => setForm((prev) => ({ ...prev, status: event.target.value }))}
+          >
+            {TASK_STATUSES.map((status) => (
+              <option key={status} value={status}>
+                {status}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <label>
+          <span className="v2-label">שיוך לאחראי</span>
+          <select
+            className="v2-select"
+            value={form.assigneeId}
+            onChange={(event) => setForm((prev) => ({ ...prev, assigneeId: event.target.value }))}
+          >
+            <option value="">כל המחלקה</option>
+            {staffUsers.map((user) => {
+              const label = user.alias || user.email;
+              const suffix = user.department ? ` (${user.department})` : "";
+              const prefix = user.id === currentUser?.uid ? "אני · " : "";
+              return (
+                <option key={user.id} value={user.id}>
+                  {`${prefix}${label}${suffix}`}
+                </option>
+              );
+            })}
+          </select>
+        </label>
+
+        <label>
+          <span className="v2-label">תאריך יעד</span>
+          <input
+            className="v2-search w-full min-w-0"
+            type="date"
+            value={form.date}
+            onChange={(event) => setForm((prev) => ({ ...prev, date: event.target.value }))}
+          />
+        </label>
+
+        <label>
+          <span className="v2-label">שעת יעד</span>
+          <input
+            className="v2-search w-full min-w-0"
+            type="time"
+            value={form.time}
+            onChange={(event) => setForm((prev) => ({ ...prev, time: event.target.value }))}
+          />
+        </label>
+
+        <label className="span-2">
+          <span className="v2-label">קישור (אופציונלי)</span>
+          <input
+            className="v2-search w-full min-w-0"
+            value={form.link}
+            onChange={(event) => setForm((prev) => ({ ...prev, link: event.target.value }))}
+            placeholder="https://..."
+            dir="ltr"
+          />
+        </label>
+      </div>
+    </ModalFrame>
   );
 }

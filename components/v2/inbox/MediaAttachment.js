@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { X } from "lucide-react";
 import { getAuth } from "firebase/auth";
 import { buildVoiceBars, placeholderVoiceBars, voiceClockLabel } from "@/lib/whatsapp/voiceWave";
 
@@ -405,6 +407,18 @@ export default function MediaAttachment({
     };
   }, [messageId, mimeType, messageType]);
 
+  useEffect(() => {
+    if (!lightbox) return undefined;
+    const onKeyDown = (event) => {
+      if (event.key === "Escape") {
+        event.stopPropagation();
+        setLightbox(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [lightbox]);
+
   if (!messageId) return null;
   if (failed) {
     return <div className="mb-2 rounded-lg bg-stone-100 px-3 py-2 text-xs text-stone-500">לא ניתן לטעון את הקובץ</div>;
@@ -429,13 +443,30 @@ export default function MediaAttachment({
             }
           />
         </button>
-        {lightbox && (
+        {lightbox && typeof document !== "undefined" && createPortal(
           <div
-            className="fixed inset-0 z-[80] grid place-items-center bg-black/70 p-4"
+            className="fixed inset-0 z-[110] grid place-items-center bg-black/80 p-4 pt-[max(16px,env(safe-area-inset-top,0px))] pb-[max(16px,env(safe-area-inset-bottom,0px))]"
+            role="dialog"
+            aria-modal="true"
+            aria-label="תצוגת תמונה"
             onClick={() => setLightbox(false)}
           >
-            <img src={url} alt="" className="max-h-[90vh] max-w-[90vw] rounded-lg object-contain" />
-          </div>
+            <button
+              type="button"
+              aria-label="סגירה"
+              className="fixed left-4 top-[max(16px,env(safe-area-inset-top,0px))] grid h-10 w-10 place-items-center rounded-full bg-black/60 text-white hover:bg-black/80"
+              onClick={() => setLightbox(false)}
+            >
+              <X className="h-5 w-5" />
+            </button>
+            <img
+              src={url}
+              alt={filename || "תמונה"}
+              className="max-h-[calc(100dvh-env(safe-area-inset-top,0px)-env(safe-area-inset-bottom,0px)-5rem)] max-w-[calc(100vw-2rem)] rounded-lg object-contain"
+              onClick={(event) => event.stopPropagation()}
+            />
+          </div>,
+          document.body
         )}
       </>
     );

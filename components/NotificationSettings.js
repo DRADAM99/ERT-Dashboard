@@ -84,11 +84,11 @@ export default function NotificationSettings({ isOpen, onClose }) {
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="bg-white" dir="rtl">
-        <DialogHeader>
+      <DialogContent className="overflow-hidden bg-white p-0 gap-0" dir="rtl">
+        <DialogHeader className="shrink-0 border-b px-4 py-3.5 sm:px-5">
           <DialogTitle>הגדרות התראות</DialogTitle>
         </DialogHeader>
-        <div className="space-y-6 py-4">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain space-y-4 p-4 sm:p-5">
           <SettingsSection 
             title="משימות" 
             settings={localSettings.tasks} 
@@ -105,8 +105,8 @@ export default function NotificationSettings({ isOpen, onClose }) {
             onChange={(subType, field, value) => handleSettingChange('events', subType, field, value)}
           />
         </div>
-        <DialogFooter className="flex-row justify-start gap-2 pt-4">
-          <Button className="bg-green-600 hover:bg-green-700 text-white" onClick={handleSave}>שמור</Button>
+        <DialogFooter className="shrink-0 flex-row justify-start gap-2 border-t bg-white px-4 py-3 sm:px-5">
+          <Button className="flex-1 bg-green-600 hover:bg-green-700 text-white sm:flex-initial" onClick={handleSave}>שמור</Button>
           <Button className="bg-red-600 hover:bg-red-700 text-white" onClick={onClose}>ביטול</Button>
         </DialogFooter>
       </DialogContent>

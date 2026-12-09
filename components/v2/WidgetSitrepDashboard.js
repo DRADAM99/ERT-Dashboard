@@ -17,6 +17,7 @@ import {
 } from "@/lib/emergencyActions";
 import { DEFAULT_MAP_CENTER, MAP_CONFIG_DOC, normalizeMapConfig } from "@/lib/mapConfig";
 import { formatDateTime, formatElapsed, toDate } from "@/components/v2/format";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useDrillClock } from "@/components/drill/useDrillClock";
 import {
   DEFAULT_ANNOUNCEMENTS,
@@ -693,53 +694,64 @@ export default function WidgetSitrepDashboard({
             )}
 
             {/* Restore Hidden Widgets Drawer Button */}
-            <div className="relative">
-              <button
-                type="button"
-                className="v2-btn v2-btn-sm font-semibold"
-                onClick={() => setDrawerOpen((v) => !v)}
+            <Popover open={drawerOpen} onOpenChange={setDrawerOpen}>
+              <PopoverTrigger asChild>
+                <button
+                  type="button"
+                  className="v2-btn v2-btn-sm font-semibold"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>הוסף ווידג׳ט ({hiddenWidgets.length} מוסתרים)</span>
+                </button>
+              </PopoverTrigger>
+              <PopoverContent
+                align="end"
+                collisionPadding={12}
+                dir="rtl"
+                className="w-[min(280px,calc(100vw-1.5rem))] space-y-2 rounded-xl border border-[#d2e4ea] bg-white p-3 text-[#1a2e52] shadow-xl"
               >
-                <Plus className="w-4 h-4" />
-                <span>הוסף ווידג׳ט ({hiddenWidgets.length} מוסתרים)</span>
-              </button>
-              {drawerOpen && (
-                <div className="v2-menu left-0 right-auto mt-1 min-w-[260px] p-3 space-y-2 z-50">
-                  <div className="text-xs font-bold text-[#1a2e52] border-b border-[#d2e4ea] pb-1.5 flex items-center justify-between">
-                    <span>ניהול והחזרת ווידג׳טים</span>
-                    <button type="button" className="text-[#5f7384] hover:text-[#1a2e52]" onClick={() => setDrawerOpen(false)}>×</button>
-                  </div>
-                  {hiddenWidgets.length === 0 ? (
-                    <div className="text-xs text-[#5f7384] py-1">כל {widgets.length} הווידג׳טים מוצגים כעת על הלוח.</div>
-                  ) : (
-                    <div className="space-y-1">
-                      {hiddenWidgets.map((hw) => (
-                        <button
-                          key={hw.id}
-                          type="button"
-                          className="v2-check justify-between bg-[#f3f9fb] hover:bg-[#d8f0f4]"
-                          onClick={() => updateWidget(hw.id, { hidden: false })}
-                        >
-                          <span className="font-semibold">{hw.title}</span>
-                          <span className="text-xs font-bold text-[#1b3a78]">+ החזר</span>
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                  <div className="border-t border-[#d2e4ea] pt-2 flex justify-between">
-                    <button
-                      type="button"
-                      className="v2-btn v2-btn-sm w-full justify-center"
-                      onClick={() => {
-                        persistWidgets(DEFAULT_WIDGET_LAYOUT);
-                        setDrawerOpen(false);
-                      }}
-                    >
-                      <RotateCcw className="w-3.5 h-3.5" /> איפוס פריסה לברירת מחדל
-                    </button>
-                  </div>
+                <div className="flex items-center justify-between border-b border-[#d2e4ea] pb-1.5 text-xs font-bold text-[#1a2e52]">
+                  <span>ניהול והחזרת ווידג׳טים</span>
+                  <button
+                    type="button"
+                    aria-label="סגירה"
+                    className="grid h-7 w-7 place-items-center rounded-md text-[#5f7384] hover:bg-[#f3f9fb] hover:text-[#1a2e52]"
+                    onClick={() => setDrawerOpen(false)}
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
                 </div>
-              )}
-            </div>
+                {hiddenWidgets.length === 0 ? (
+                  <div className="py-1 text-xs text-[#5f7384]">כל {widgets.length} הווידג׳טים מוצגים כעת על הלוח.</div>
+                ) : (
+                  <div className="space-y-1">
+                    {hiddenWidgets.map((hw) => (
+                      <button
+                        key={hw.id}
+                        type="button"
+                        className="v2-check justify-between bg-[#f3f9fb] hover:bg-[#d8f0f4]"
+                        onClick={() => updateWidget(hw.id, { hidden: false })}
+                      >
+                        <span className="font-semibold">{hw.title}</span>
+                        <span className="text-xs font-bold text-[#1b3a78]">+ החזר</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+                <div className="flex justify-between border-t border-[#d2e4ea] pt-2">
+                  <button
+                    type="button"
+                    className="v2-btn v2-btn-sm w-full justify-center"
+                    onClick={() => {
+                      persistWidgets(DEFAULT_WIDGET_LAYOUT);
+                      setDrawerOpen(false);
+                    }}
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" /> איפוס פריסה לברירת מחדל
+                  </button>
+                </div>
+              </PopoverContent>
+            </Popover>
 
             <button
               type="button"

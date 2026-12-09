@@ -30,13 +30,16 @@ export default function EmojiButton({ onPick, disabled = false }) {
         🙂
       </button>
       {open && (
-        <div className="absolute bottom-full right-0 z-30 mb-2" dir="ltr">
+        <div
+          className="z-[85] max-md:fixed max-md:inset-x-3 max-md:bottom-[calc(72px+env(safe-area-inset-bottom,0px))] max-md:mx-auto max-md:max-w-[360px] md:absolute md:bottom-full md:right-0 md:mb-2"
+          dir="ltr"
+        >
           <EmojiPicker
             onEmojiClick={(emojiData) => onPick(emojiData.emoji)}
             searchPlaceHolder="חיפוש"
             skinTonesDisabled
-            width={300}
-            height={380}
+            width={typeof window !== "undefined" && window.innerWidth < 768 ? Math.min(340, window.innerWidth - 24) : 300}
+            height={typeof window !== "undefined" && window.innerHeight < 760 ? 300 : 360}
             previewConfig={{ showPreview: false }}
           />
         </div>

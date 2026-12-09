@@ -512,11 +512,10 @@ export default function DrillSandboxDesigner({
             <p>ההודעה מתפרסמת לרשימת הודעה אחרונה לציבור שכל דשבורד פתוח רואה.</p>
             <p className="font-semibold">לא נשלחת הודעת וואטסאפ.</p>
           </div>
-          <DialogFooter className="gap-2">
-            <button type="button" className="v2-btn" onClick={() => setConfirmOpen(false)}>ביטול</button>
+          <DialogFooter className="flex-row flex-wrap justify-start gap-2 pt-2">
             <button
               type="button"
-              className="v2-btn border-emerald-600 bg-emerald-600 text-white"
+              className="v2-btn flex-1 border-emerald-600 bg-emerald-600 text-white sm:flex-initial"
               onClick={() => {
                 setConfirmOpen(false);
                 onActivate();
@@ -524,6 +523,7 @@ export default function DrillSandboxDesigner({
             >
               הפעל תרגיל
             </button>
+            <button type="button" className="v2-btn" onClick={() => setConfirmOpen(false)}>ביטול</button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
