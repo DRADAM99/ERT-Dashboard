@@ -54,13 +54,13 @@ function SettingsSection({ category, title, hint, settings, onChange }) {
             <div className="v2-notif-settings-row-toggles">
               <PreferenceSwitch
                 id={`${category}-${key}-enabled`}
-                label="פעיל"
+                label={value?.enabled ? "פעיל" : "כבוי"}
                 checked={Boolean(value?.enabled)}
                 onChange={(checked) => onChange(key, "enabled", checked)}
               />
               <PreferenceSwitch
                 id={`${category}-${key}-sound`}
-                label="צליל"
+                label={value?.sound ? "צליל" : "ללא צליל"}
                 checked={Boolean(value?.sound)}
                 onChange={(checked) => onChange(key, "sound", checked)}
               />
