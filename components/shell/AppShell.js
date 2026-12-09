@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { signOut } from "firebase/auth";
@@ -18,6 +19,7 @@ import NotesAndLinks from "@/components/NotesAndLinks";
 import NotificationBell from "@/components/NotificationBell";
 import AdminPanel from "@/components/AdminPanel";
 import AdminLogsPanel from "@/components/AdminLogsPanel";
+import useWorkspaceMode from "@/components/shell/useWorkspaceMode";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -35,6 +37,11 @@ import "@fontsource/rubik/400.css";
 import "@fontsource/rubik/500.css";
 import "@fontsource/rubik/700.css";
 import "@/app/v2.css";
+
+const FullWorkMode = dynamic(() => import("@/components/v2/FullWorkMode"), {
+  ssr: false,
+  loading: () => <div className="v2-sub p-6">טוען מצב עבודה…</div>,
+});
 
 const APP_VERSION = "Version 9.0";
 
@@ -265,6 +272,11 @@ export default function AppShell({ children }) {
     isEmergencyConfigLoaded,
   } = useData();
   const { toast } = useToast();
+  const { mode: workspaceMode, setEnabled: setWorkspaceEnabled, persistLayout } = useWorkspaceMode(
+    currentUser?.uid,
+    currentUserData ? currentUserData.workspaceMode : undefined
+  );
+  const fullWork = Boolean(workspaceMode.enabled);
   const [moreOpen, setMoreOpen] = useState(false);
   const [navItems, setNavItems] = useState(NAV);
   const [showAdminPanel, setShowAdminPanel] = useState(false);
@@ -454,7 +466,10 @@ export default function AppShell({ children }) {
 
   return (
     <TooltipProvider delayDuration={200}>
-      <div className="v2-shell flex min-h-[100dvh] flex-col" dir="rtl">
+      <div
+        className={`v2-shell flex flex-col${fullWork ? " ert-full-work h-dvh max-h-dvh overflow-hidden" : " min-h-[100dvh]"}`}
+        dir="rtl"
+      >
         <header className="v2-header sticky top-0 z-30 flex items-center gap-3 border-b border-[var(--v2-line)] bg-white px-3 sm:gap-5 sm:px-5">
           <div className="flex shrink-0 items-center gap-2.5 text-sm font-bold">
             <img src="/logo.png" alt="לוגו ניהול אירוע חירום" className="v2-logo" />
@@ -470,23 +485,35 @@ export default function AppShell({ children }) {
             </span>
             <span title="שעון קיר">{wallClock}</span>
           </div>
-          <Suspense
-            fallback={
-              <input
-                className="hidden max-w-sm flex-1 rounded-lg border border-[var(--v2-line)] bg-[var(--v2-bg)] px-3 py-1.5 text-base text-[var(--v2-muted)] md:block md:text-sm"
-                placeholder="חיפוש תושב…"
-                aria-label="חיפוש תושב"
-                disabled
-              />
-            }
-          >
-            <HeaderResidentSearch />
-          </Suspense>
+          {!fullWork && (
+            <Suspense
+              fallback={
+                <input
+                  className="hidden max-w-sm flex-1 rounded-lg border border-[var(--v2-line)] bg-[var(--v2-bg)] px-3 py-1.5 text-base text-[var(--v2-muted)] md:block md:text-sm"
+                  placeholder="חיפוש תושב…"
+                  aria-label="חיפוש תושב"
+                  disabled
+                />
+              }
+            >
+              <HeaderResidentSearch />
+            </Suspense>
+          )}
           <div className="ms-auto flex shrink-0 items-center gap-2 sm:gap-3">
-            <div className="hidden items-center gap-2 md:flex">
-              <NotesAndLinks section="links" />
-              <NotesAndLinks section="notes" />
-            </div>
+            <button
+              type="button"
+              className={`ert-full-work-toggle${fullWork ? " is-on" : ""}`}
+              aria-pressed={fullWork}
+              onClick={() => setWorkspaceEnabled(!fullWork)}
+            >
+              {fullWork ? "חזרה למסכים" : "מצב עבודה מלא"}
+            </button>
+            {!fullWork && (
+              <div className="hidden items-center gap-2 md:flex">
+                <NotesAndLinks section="links" />
+                <NotesAndLinks section="notes" />
+              </div>
+            )}
             <NotificationBell />
             {isAdmin && (
               <div className="hidden items-center gap-1 text-[11px] text-[var(--v2-muted)] md:flex">
@@ -545,46 +572,64 @@ export default function AppShell({ children }) {
           </div>
         </header>
 
-        <div className="flex min-h-0 flex-1">
-          <aside className="sticky top-14 hidden h-[calc(100dvh-56px)] w-[220px] shrink-0 border-l border-[var(--v2-line)] bg-white p-2 md:block">
-            <div className="px-2 pb-1 pt-2 text-[11px] font-medium text-[var(--v2-muted)]">תפריט - גרור לסידור</div>
-            <DndContext sensors={sensors} collisionDetection={closestCenter} modifiers={[restrictToVerticalAxis, restrictToParentElement]} onDragEnd={onNavDragEnd}>
-              <SortableContext items={navItems.map((item) => item.href)} strategy={verticalListSortingStrategy}>
-                {navItems.map((item) => (
-                  <SortableNavRow key={item.href} item={item} active={navActive(item.href)} counts={counts} />
-                ))}
-              </SortableContext>
-            </DndContext>
-            <div className="px-2 pb-1 pt-4 text-[11px] font-medium text-[var(--v2-muted)]">ניהול</div>
-            {isAdmin && (
-              <button type="button" className="mb-0.5 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-right text-[13.5px] hover:bg-[var(--v2-bg)]" onClick={() => setShowAdminPanel(true)}>
-                ⚙ ניהול
-              </button>
-            )}
-            {isAdmin && (
-              <Link href="/drill-sandbox" className={`mb-0.5 flex items-center gap-2 rounded-lg px-3 py-2 text-[13.5px] hover:bg-[var(--v2-bg)] ${pathname === "/drill-sandbox" ? "bg-[var(--v2-accent-soft)] font-semibold text-[var(--v2-accent)]" : ""}`}>
-                ארגז חול לתרגיל
+        <div className="ert-shell-body flex min-h-0 flex-1">
+          {!fullWork && (
+            <aside className="ert-shell-sidebar sticky top-14 hidden h-[calc(100dvh-56px)] w-[220px] shrink-0 border-l border-[var(--v2-line)] bg-white p-2 md:block">
+              <div className="px-2 pb-1 pt-2 text-[11px] font-medium text-[var(--v2-muted)]">תפריט - גרור לסידור</div>
+              <DndContext sensors={sensors} collisionDetection={closestCenter} modifiers={[restrictToVerticalAxis, restrictToParentElement]} onDragEnd={onNavDragEnd}>
+                <SortableContext items={navItems.map((item) => item.href)} strategy={verticalListSortingStrategy}>
+                  {navItems.map((item) => (
+                    <SortableNavRow key={item.href} item={item} active={navActive(item.href)} counts={counts} />
+                  ))}
+                </SortableContext>
+              </DndContext>
+              <div className="px-2 pb-1 pt-4 text-[11px] font-medium text-[var(--v2-muted)]">ניהול</div>
+              {isAdmin && (
+                <button type="button" className="mb-0.5 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-right text-[13.5px] hover:bg-[var(--v2-bg)]" onClick={() => setShowAdminPanel(true)}>
+                  ⚙ ניהול
+                </button>
+              )}
+              {isAdmin && (
+                <Link href="/drill-sandbox" className={`mb-0.5 flex items-center gap-2 rounded-lg px-3 py-2 text-[13.5px] hover:bg-[var(--v2-bg)] ${pathname === "/drill-sandbox" ? "bg-[var(--v2-accent-soft)] font-semibold text-[var(--v2-accent)]" : ""}`}>
+                  ארגז חול לתרגיל
+                </Link>
+              )}
+              <Link href="/classic" className="mb-0.5 flex items-center gap-2 rounded-lg px-3 py-2 text-[13.5px] font-medium text-[var(--v2-accent)] hover:bg-[var(--v2-bg)]">
+                עיצוב ישן
               </Link>
-            )}
-            <Link href="/classic" className="mb-0.5 flex items-center gap-2 rounded-lg px-3 py-2 text-[13.5px] font-medium text-[var(--v2-accent)] hover:bg-[var(--v2-bg)]">
-              עיצוב ישן
-            </Link>
-            <button
-              className="mt-6 w-full rounded-lg px-3 py-2 text-right text-sm text-red-600 hover:bg-red-50"
-              onClick={() => signOut(auth).then(() => router.push("/login"))}
-            >
-              התנתק
-            </button>
-          </aside>
+              <button
+                className="mt-6 w-full rounded-lg px-3 py-2 text-right text-sm text-red-600 hover:bg-red-50"
+                onClick={() => signOut(auth).then(() => router.push("/login"))}
+              >
+                התנתק
+              </button>
+            </aside>
+          )}
 
-          <main className="v2-main min-w-0 flex-1 overflow-auto px-3 pt-4 sm:px-5">
-            {children}
+          <main
+            className={
+              fullWork
+                ? "ert-shell-main flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden px-2 pt-2"
+                : "v2-main ert-shell-main min-w-0 flex-1 overflow-auto px-3 pt-4 sm:px-5"
+            }
+          >
+            {fullWork ? (
+              <Suspense fallback={<div className="v2-sub p-6">טוען מצב עבודה…</div>}>
+                <FullWorkMode
+                  initialLayout={workspaceMode.layout}
+                  onPersistLayout={persistLayout}
+                  onExit={() => setWorkspaceEnabled(false)}
+                />
+              </Suspense>
+            ) : (
+              children
+            )}
           </main>
         </div>
 
         <nav
           aria-label="ניווט ראשי"
-          className="v2-bottom-nav fixed bottom-0 right-0 left-0 z-30 grid border-t border-[var(--v2-line)] bg-white/95 shadow-[0_-6px_20px_rgba(27,58,120,0.08)] backdrop-blur-md md:hidden"
+          className="v2-bottom-nav ert-shell-tabs fixed bottom-0 right-0 left-0 z-30 grid border-t border-[var(--v2-line)] bg-white/95 shadow-[0_-6px_20px_rgba(27,58,120,0.08)] backdrop-blur-md md:hidden"
           style={{ gridTemplateColumns: `repeat(${navItems.length}, minmax(0, 1fr))` }}
         >
           {navItems.map((tab) => {

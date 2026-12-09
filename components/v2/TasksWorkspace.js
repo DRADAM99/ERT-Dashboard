@@ -100,7 +100,7 @@ function externalLink(href) {
   return href.startsWith("http") ? href : `https://${href}`;
 }
 
-export default function TasksWorkspace({ openTaskId, startNew }) {
+export default function TasksWorkspace({ openTaskId, startNew, embedded = false }) {
   const router = useRouter();
   const { currentUser } = useAuth();
   const { tasks, currentUserData, taskCategories, eventLogs } = useData();
@@ -797,10 +797,10 @@ export default function TasksWorkspace({ openTaskId, startNew }) {
   };
 
   return (
-    <div>
+    <div className={embedded ? "ert-embedded-fill" : undefined}>
       <div className="v2-toolbar">
         <div>
-          <h1 className="v2-h1">משימות</h1>
+          {!embedded && <h1 className="v2-h1">משימות</h1>}
           <p className="v2-sub">{filtered.length} משימות מוצגות</p>
         </div>
         <div className="v2-row">

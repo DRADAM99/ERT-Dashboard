@@ -1398,3 +1398,295 @@ button.v2-tl, a.v2-tl {
   font-size: 11px; font-weight: 600; text-decoration: underline;
   text-underline-offset: 2px; opacity: 0.85;
 }
+
+/* Full work mode (מצב עבודה מלא) — multi-pane desktop canvas */
+.ert-full-work-toggle {
+  border: 1px solid var(--v2-line);
+  background: var(--v2-panel);
+  color: var(--v2-ink);
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.ert-full-work-toggle:hover { background: var(--v2-bg); }
+.ert-full-work-toggle.is-on {
+  background: var(--v2-accent);
+  border-color: var(--v2-accent);
+  color: #fff;
+}
+
+.ert-full-work .ert-shell-sidebar,
+.ert-full-work .ert-shell-tabs { display: none !important; }
+
+html:has(.ert-full-work),
+body:has(.ert-full-work) {
+  height: 100%;
+  overflow: hidden;
+}
+.ert-full-work {
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden;
+}
+.ert-full-work .ert-shell-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+  width: 100%;
+  overflow: hidden;
+}
+.ert-full-work .ert-shell-main {
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+  padding-bottom: 0;
+}
+.ert-full-work .ws-live {
+  min-height: 0;
+  overflow: hidden;
+}
+.ert-full-work .ws-live .ws-mock-panes {
+  flex: 1 1 0;
+  width: 100%;
+  min-height: 0;
+  align-items: stretch;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+.ert-full-work .ws-mock-pane {
+  height: 100%;
+  max-height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+.ert-full-work .ws-mock-pane-measure {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.ert-full-work .ws-mock-pane-measure > .ert-embedded-fill,
+.ert-full-work .ws-mock-pane-measure > .ert-embedded-wa {
+  height: 100%;
+  max-height: 100%;
+  min-height: 0;
+}
+
+.ws-live {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+  gap: 8px;
+}
+.ws-live-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-shrink: 0;
+  color: var(--v2-muted);
+  font-size: 12px;
+}
+.ws-live-bar-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.ws-live-bar .v2-btn { display: inline-flex; align-items: center; gap: 6px; }
+.ws-live .ws-mock-panes { flex: 1; min-height: 0; }
+.ws-add-wrap { position: relative; }
+.ws-add-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  inset-inline-end: 0;
+  z-index: 20;
+  min-width: 160px;
+  padding: 6px;
+  border: 1px solid var(--v2-line);
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 8px 24px rgba(27, 58, 120, 0.12);
+}
+.ws-add-menu button {
+  display: block;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  text-align: right;
+  padding: 8px 10px;
+  border-radius: 6px;
+  font-size: 13px;
+  color: var(--v2-ink);
+  cursor: pointer;
+}
+.ws-add-menu button:hover { background: var(--v2-bg); }
+.ws-mock-pane-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ws-mock-panes {
+  display: flex;
+  flex: 1;
+  min-height: 280px;
+  direction: ltr;
+  background: transparent;
+  gap: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+.ws-mock-pane {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  direction: rtl;
+  background: var(--v2-panel);
+  border: 1px solid var(--v2-line);
+  box-shadow: var(--v2-shadow);
+  overflow: hidden;
+  border-radius: 12px;
+}
+.ws-mock-pane.is-dragging {
+  box-shadow: 0 10px 28px rgba(27, 58, 120, 0.18);
+}
+.ws-mock-pane-measure {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  container-type: inline-size;
+}
+.ws-mock-pane-h {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--v2-line);
+  background: #f8fcfd;
+  direction: rtl;
+}
+.ws-mock-pane-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 650;
+  font-size: 13.5px;
+  min-width: 0;
+}
+.ws-mock-drag {
+  border: 1px solid var(--v2-line);
+  background: #fff;
+  border-radius: 8px;
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: grab;
+  color: var(--v2-muted);
+  touch-action: none;
+}
+.ws-mock-drag:active { cursor: grabbing; }
+.ws-mock-collapse {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.ws-mock-resize {
+  width: 7px;
+  flex: 0 0 7px;
+  border: 0;
+  padding: 0;
+  cursor: col-resize;
+  background: linear-gradient(90deg, transparent, rgba(78, 184, 198, 0.55), transparent);
+  z-index: 3;
+}
+.ws-mock-resize:hover,
+.ws-mock-resize:focus-visible {
+  background: var(--v2-cyan);
+  outline: none;
+}
+.ws-mock-rail {
+  height: 100%;
+  width: 100%;
+  border: 0;
+  background: #f8fcfd;
+  color: var(--v2-ink);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  writing-mode: vertical-rl;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+}
+.ws-mock-rail:hover { background: var(--v2-accent-soft); }
+.ws-mock-rail-grip {
+  writing-mode: horizontal-tb;
+  border: 1px solid var(--v2-line);
+  border-radius: 6px;
+  padding: 4px;
+  background: #fff;
+  cursor: grab;
+  touch-action: none;
+}
+.ws-mock-mobile { display: none; padding: 18px 4px 28px; }
+
+.ert-embedded-fill {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  overflow: auto;
+  padding: 8px;
+}
+.ert-embedded-fill .v2-toolbar,
+.ert-embedded-fill .v2-filters { flex-shrink: 0; }
+.ert-embedded-fill .v2-page-fill,
+.ert-embedded-fill .v2-split {
+  flex: 1;
+  min-height: 0;
+  height: auto;
+}
+.ert-embedded-wa {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  padding: 8px;
+}
+.ert-embedded-wa .v2-wa-stage,
+.ert-embedded-wa .v2-card {
+  flex: 1;
+  min-height: 0;
+}
+
+@media (max-width: 767px) {
+  .ws-mock-panes { display: none; }
+  .ws-mock-mobile { display: block; }
+  html:has(.ert-full-work),
+  body:has(.ert-full-work) {
+    height: auto;
+    overflow: auto;
+  }
+  .ert-full-work {
+    height: auto;
+    max-height: none;
+    overflow: visible;
+  }
+}

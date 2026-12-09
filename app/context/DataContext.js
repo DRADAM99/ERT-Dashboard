@@ -78,6 +78,7 @@ export function DataProvider({ children }) {
           department: data.department || "",
           navOrder: Array.isArray(data.navOrder) ? data.navOrder : null,
           residentsView: data.residentsView || "",
+          workspaceMode: data.workspaceMode || null,
         });
       } else {
         setCurrentUserData({
@@ -87,6 +88,7 @@ export function DataProvider({ children }) {
           fullName: resolveStaffFullName(null, currentUser),
           role: "staff",
           department: "",
+          workspaceMode: null,
         });
       }
       setLoading(false);
