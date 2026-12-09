@@ -67,6 +67,20 @@ function normalizeFilter(value) {
   return "שלי";
 }
 
+function isMobileViewport() {
+  return typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches;
+}
+
+/** Saved values: "list" (תצוגה מוקטנת) | "kanban" (תצוגה מלאה). */
+function normalizeBoardView(value) {
+  return value === "list" || value === "kanban" ? value : null;
+}
+
+/** No saved preference: compact on mobile, full kanban on desktop. */
+function defaultBoardView() {
+  return isMobileViewport() ? "list" : "kanban";
+}
+
 function isMineTask(task, department, uid) {
   const dept = (department || "").trim();
   const taskDept = (task.department || "").trim();
@@ -180,6 +194,7 @@ export default function TasksWorkspace({ openTaskId, startNew }) {
 
   useEffect(() => {
     if (!currentUser) {
+      setBoardView(defaultBoardView());
       setPrefsLoaded(true);
       return undefined;
     }
@@ -197,6 +212,7 @@ export default function TasksWorkspace({ openTaskId, startNew }) {
         if (typeof data.tm_taskSearchTerm === "string") setQueryText(data.tm_taskSearchTerm);
         if (typeof data.tm_showDoneTasks === "boolean") setShowDone(data.tm_showDoneTasks);
         if (typeof data.tm_showOverdueEffects === "boolean") setShowOverdue(data.tm_showOverdueEffects);
+        setBoardView(normalizeBoardView(data.tm_boardView) || defaultBoardView());
       } finally {
         if (!cancelled) setPrefsLoaded(true);
       }
@@ -221,11 +237,12 @@ export default function TasksWorkspace({ openTaskId, startNew }) {
         tm_taskSearchTerm: queryText,
         tm_showDoneTasks: showDone,
         tm_showOverdueEffects: showOverdue,
+        tm_boardView: boardView,
         updatedAt: serverTimestamp(),
       },
       { merge: true }
     ).catch(() => {});
-  }, [prefsLoaded, currentUser, taskFilter, priorityFilter, selectedCategories, queryText, showDone, showOverdue]);
+  }, [prefsLoaded, currentUser, taskFilter, priorityFilter, selectedCategories, queryText, showDone, showOverdue, boardView]);
 
   useEffect(() => {
     if (!currentUser) {
