@@ -1,65 +1,103 @@
 "use client";
 
-import React, { useState, useMemo } from 'react';
-import { useRouter } from 'next/navigation';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
-import { Settings, X } from 'lucide-react';
-import { useNotifications } from '@/app/context/NotificationContext';
-import { getSafeNotificationHref } from '@/lib/notifications';
-import NotificationSettings from './NotificationSettings';
-
-function NotificationItem({ notification, onActivate, onDelete }) {
-  const getBackgroundColor = (type) => {
-    switch (type) {
-      case 'task': return 'bg-blue-50';
-      case 'resident': return 'bg-red-50';
-      case 'event': return 'bg-green-50';
-      default: return 'bg-gray-50';
-    }
-  };
-
-  const href = getSafeNotificationHref(notification.link);
-  
-  return (
-    <div 
-      className={`p-3 rounded-lg border ${getBackgroundColor(notification.type)} ${!notification.read ? 'border-blue-300' : 'border-gray-200'}`}
-    >
-      <div 
-        className={href || !notification.read ? 'cursor-pointer' : undefined}
-        onClick={() => onActivate(notification)}
-      >
-        <p className="font-medium">{notification.message}</p>
-        <p className="text-xs text-gray-500 mt-1">
-          {new Date(notification.timestamp?.toDate()).toLocaleString()}
-        </p>
-      </div>
-      <div className="flex justify-end mt-2">
-        <Button 
-          variant="ghost" 
-          size="xs" 
-          onClick={() => onDelete(notification.id)}
-          className="text-xs text-red-600 hover:bg-red-100 hover:text-red-700"
-        >
-          נקה
-        </Button>
-      </div>
-    </div>
-  );
-}
+import React, { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { Bell, ClipboardList, Settings, Trash2, Users } from "lucide-react";
+import ModalFrame from "@/components/v2/ModalFrame";
+import { useNotifications } from "@/app/context/NotificationContext";
+import { getSafeNotificationHref } from "@/lib/notifications";
+import NotificationSettings from "./NotificationSettings";
 
 const TABS = [
-  { id: 'all', label: 'הכל' },
-  { id: 'event', label: 'יומן אירועים' },
-  { id: 'resident', label: 'ניהול תושבים' },
-  { id: 'task', label: 'לוח משימות' },
+  { id: "all", label: "הכל" },
+  { id: "event", label: "יומן אירועים" },
+  { id: "resident", label: "תושבים" },
+  { id: "task", label: "משימות" },
 ];
+
+const TYPE_META = {
+  task: {
+    label: "משימה",
+    Icon: ClipboardList,
+    tone: "task",
+  },
+  resident: {
+    label: "תושב",
+    Icon: Users,
+    tone: "resident",
+  },
+  event: {
+    label: "אירוע",
+    Icon: Bell,
+    tone: "event",
+  },
+};
+
+function formatNotificationTime(timestamp) {
+  try {
+    const date = timestamp?.toDate?.() || (timestamp ? new Date(timestamp) : null);
+    if (!date || Number.isNaN(date.getTime())) return "";
+    return date.toLocaleString("he-IL", {
+      day: "2-digit",
+      month: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  } catch {
+    return "";
+  }
+}
+
+function NotificationItem({ notification, onActivate, onDelete }) {
+  const meta = TYPE_META[notification.type] || {
+    label: "התראה",
+    Icon: Bell,
+    tone: "default",
+  };
+  const Icon = meta.Icon;
+  const href = getSafeNotificationHref(notification.link);
+  const unread = !notification.read;
+  const timeLabel = formatNotificationTime(notification.timestamp);
+
+  return (
+    <article
+      className={`v2-notif-item tone-${meta.tone}${unread ? " is-unread" : ""}`}
+    >
+      <button
+        type="button"
+        className="v2-notif-item-main"
+        onClick={() => onActivate(notification)}
+        aria-label={href ? `מעבר להתראה: ${notification.message}` : notification.message}
+      >
+        <span className={`v2-notif-item-icon tone-${meta.tone}`} aria-hidden="true">
+          <Icon className="h-4 w-4" strokeWidth={2.25} />
+        </span>
+        <span className="v2-notif-item-body">
+          <span className="v2-notif-item-top">
+            <span className="v2-notif-item-type">{meta.label}</span>
+            {unread && <span className="v2-task-unread" aria-label="לא נקרא" />}
+          </span>
+          <span className="v2-notif-item-message">{notification.message}</span>
+          {timeLabel && <span className="v2-notif-item-time">{timeLabel}</span>}
+        </span>
+      </button>
+      <button
+        type="button"
+        className="v2-btn v2-btn-icon v2-notif-item-clear"
+        aria-label="מחיקת התראה"
+        onClick={() => onDelete(notification.id)}
+      >
+        <Trash2 className="h-3.5 w-3.5" />
+      </button>
+    </article>
+  );
+}
 
 export default function NotificationCenter({ isOpen, onClose }) {
   const router = useRouter();
   const { notifications, markAsRead, settings, deleteNotification, deleteAllNotifications } = useNotifications();
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState('all');
+  const [activeTab, setActiveTab] = useState("all");
 
   const handleActivate = (notification) => {
     const href = getSafeNotificationHref(notification.link);
@@ -74,76 +112,88 @@ export default function NotificationCenter({ isOpen, onClose }) {
 
   const filteredAndSortedNotifications = useMemo(() => {
     return [...notifications]
-      .filter(n => activeTab === 'all' || n.type === activeTab)
-      .sort((a, b) => (b.timestamp?.toDate() || 0) - (a.timestamp?.toDate() || 0));
+      .filter((n) => activeTab === "all" || n.type === activeTab)
+      .sort((a, b) => (b.timestamp?.toDate?.() || 0) - (a.timestamp?.toDate?.() || 0));
   }, [notifications, activeTab]);
+
+  const unreadInView = filteredAndSortedNotifications.filter((n) => !n.read).length;
 
   return (
     <>
-      <Dialog open={isOpen} onOpenChange={onClose}>
-        <DialogContent className="max-w-md overflow-hidden bg-white p-0 gap-0" dir="rtl">
-          <DialogHeader className="flex shrink-0 flex-row items-center justify-between gap-2 border-b px-4 py-3.5 sm:px-5">
-            <DialogTitle className="truncate">מרכז ההתראות</DialogTitle>
-            <div className="flex shrink-0 items-center gap-1.5">
-              {notifications.length > 0 && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={deleteAllNotifications}
-                  className="h-8 text-xs"
-                >
-                  נקה הכל
-                </Button>
-              )}
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-8 w-8"
-                aria-label="הגדרות התראות"
-                onClick={() => setIsSettingsOpen(true)}
-                disabled={!settings}
-              >
-                <Settings className="h-4 w-4" />
-              </Button>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-8 w-8"
-                aria-label="סגירה"
-                onClick={() => onClose?.()}
-              >
-                <X className="h-4 w-4" />
-              </Button>
-            </div>
-          </DialogHeader>
-          <div className="flex shrink-0 overflow-x-auto border-b px-2">
-            {TABS.map(tab => (
+      <ModalFrame
+        open={isOpen}
+        onClose={onClose}
+        size="md"
+        title="מרכז ההתראות"
+        subtitle={
+          unreadInView > 0
+            ? `${unreadInView} לא נקראו${activeTab === "all" ? "" : " בקטגוריה זו"}`
+            : "אין התראות חדשות"
+        }
+        headerActions={
+          <>
+            {notifications.length > 0 && (
               <button
-                key={tab.id}
                 type="button"
-                onClick={() => setActiveTab(tab.id)}
-                className={`shrink-0 whitespace-nowrap px-3 py-2.5 text-sm font-medium focus:outline-none ${
-                  activeTab === tab.id
-                    ? 'border-b-2 border-blue-500 text-blue-600'
-                    : 'text-gray-500 hover:text-gray-700'
-                }`}
+                className="v2-btn v2-btn-sm"
+                onClick={deleteAllNotifications}
               >
-                {tab.label}
+                נקה הכל
               </button>
-            ))}
-          </div>
-          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain space-y-2 p-3 sm:p-4">
-            {filteredAndSortedNotifications.length > 0 ? (
-              filteredAndSortedNotifications.map(n => (
-                <NotificationItem key={n.id} notification={n} onActivate={handleActivate} onDelete={deleteNotification} />
-              ))
-            ) : (
-              <p className="text-center text-gray-500 py-8">אין התראות בקטגוריה זו</p>
             )}
-          </div>
-        </DialogContent>
-      </Dialog>
-      {settings && <NotificationSettings isOpen={isSettingsOpen} onClose={() => setIsSettingsOpen(false)} />}
+            <button
+              type="button"
+              className="v2-btn v2-btn-icon"
+              aria-label="הגדרות התראות"
+              disabled={!settings}
+              onClick={() => setIsSettingsOpen(true)}
+            >
+              <Settings className="h-4 w-4" />
+            </button>
+          </>
+        }
+        bodyClassName="v2-notif-center-body"
+      >
+        <div className="v2-seg v2-notif-tabs" role="tablist" aria-label="סינון התראות">
+          {TABS.map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={activeTab === tab.id}
+              className={activeTab === tab.id ? "on" : undefined}
+              onClick={() => setActiveTab(tab.id)}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="v2-notif-list" role="list">
+          {filteredAndSortedNotifications.length > 0 ? (
+            filteredAndSortedNotifications.map((n) => (
+              <NotificationItem
+                key={n.id}
+                notification={n}
+                onActivate={handleActivate}
+                onDelete={deleteNotification}
+              />
+            ))
+          ) : (
+            <div className="v2-notif-empty">
+              <Bell className="h-8 w-8 text-[var(--v2-muted,#5f7384)]" aria-hidden="true" />
+              <p>אין התראות בקטגוריה זו</p>
+            </div>
+          )}
+        </div>
+      </ModalFrame>
+
+      {settings && (
+        <NotificationSettings
+          isOpen={isSettingsOpen}
+          onClose={() => setIsSettingsOpen(false)}
+        />
+      )}
     </>
   );
 }
