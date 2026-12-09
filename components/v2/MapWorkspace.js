@@ -13,7 +13,7 @@ import RecordOverlay from "@/components/v2/RecordOverlay";
 import { buildEmergencyMapSrc } from "@/lib/mapConfig";
 import { buildGoogleMapsUrl, buildWazeUrl, formatCoordinates } from "@/lib/whatsapp/location";
 
-export default function MapWorkspace({ openResidentId, sharedLocation = null }) {
+export default function MapWorkspace({ openResidentId, sharedLocation = null, embedded = false }) {
   const router = useRouter();
   const { toast } = useToast();
   const { residents, mapConfig } = useData();
@@ -104,7 +104,8 @@ export default function MapWorkspace({ openResidentId, sharedLocation = null }) 
     .join(" · ");
 
   return (
-    <div className="v2-page-fill">
+    <div className={embedded ? "ert-embedded-fill" : "v2-page-fill"}>
+      {!embedded && (
       <div className="v2-toolbar">
         <div>
           <h1 className="v2-h1">מפת מיקומי חירום</h1>
@@ -116,6 +117,7 @@ export default function MapWorkspace({ openResidentId, sharedLocation = null }) 
           <span className="v2-pill"><i className="v2-dot v2-st-hurt" /> פצוע</span>
         </div>
       </div>
+      )}
 
       {sharedLocation && (
         <div className="v2-card mb-3 flex flex-wrap items-center justify-between gap-2.5 border-[#fca5a5] bg-[#fff5f5] px-3.5 py-2.5">

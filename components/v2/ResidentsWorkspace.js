@@ -194,7 +194,7 @@ function ResidentQuickActions({
   );
 }
 
-export default function ResidentsWorkspace({ view, onViewChange, openResidentId, urlQuery = "" }) {
+export default function ResidentsWorkspace({ view, onViewChange, openResidentId, urlQuery = "", embedded = false }) {
   const { currentUser } = useAuth();
   const { residents, currentUserData, tasks, taskCategories } = useData();
   const { toast } = useToast();
@@ -759,11 +759,11 @@ export default function ResidentsWorkspace({ view, onViewChange, openResidentId,
   };
 
   return (
-    <div className={view === "split" ? "v2-page-fill" : undefined}>
+    <div className={embedded ? "ert-embedded-fill" : view === "split" ? "v2-page-fill" : undefined}>
       <div className="v2-toolbar">
         <div>
-          <h1 className="v2-h1">תושבים</h1>
-          <p className="v2-sub">ניהול סטטוס, הערות ומשימות</p>
+          {!embedded && <h1 className="v2-h1">תושבים</h1>}
+          {!embedded && <p className="v2-sub">ניהול סטטוס, הערות ומשימות</p>}
         </div>
         <div className="v2-seg">
           {["table", "board", "split"].map((item) => (

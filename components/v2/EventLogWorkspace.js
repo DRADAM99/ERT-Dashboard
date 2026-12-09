@@ -102,7 +102,7 @@ function rowFromCsv(row, alias) {
   };
 }
 
-export default function EventLogWorkspace({ openEventId }) {
+export default function EventLogWorkspace({ openEventId, embedded = false }) {
   const { currentUser } = useAuth();
   const { eventLogs, tasks, residents, currentUserData, taskCategories } = useData();
   const { toast } = useToast();
@@ -536,7 +536,7 @@ export default function EventLogWorkspace({ openEventId }) {
   );
 
   return (
-    <div className="v2-page-fill" dir="rtl">
+    <div className={embedded ? "ert-embedded-fill" : "v2-page-fill"} dir="rtl">
       <div className="v2-toolbar">
         <div className="v2-row">
           <div>

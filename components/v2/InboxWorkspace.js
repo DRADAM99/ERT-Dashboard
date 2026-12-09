@@ -183,7 +183,7 @@ function WindowBadge({ window: state }) {
   );
 }
 
-export default function InboxWorkspace({ openConversationId = null, openResidentId = null }) {
+export default function InboxWorkspace({ openConversationId = null, openResidentId = null, embedded = false }) {
   const { currentUser } = useAuth();
   const { currentUserData, residents, users } = useData();
   const { toast } = useToast();
@@ -590,12 +590,14 @@ export default function InboxWorkspace({ openConversationId = null, openResident
   }, [composer, showTextSend]);
 
   return (
-    <div className="v2-wa flex flex-col gap-3">
+    <div className={`${embedded ? "ert-embedded-wa" : "v2-wa"} flex flex-col gap-3`}>
       <div className="v2-toolbar mb-0 shrink-0">
-        <div>
-          <h1 className="v2-h1">וואטסאפ</h1>
-          <p className="v2-sub mb-0">שיחות עם תושבים במספר הצוות · מענה בתוך חלון 24 השעות</p>
-        </div>
+        {!embedded && (
+          <div>
+            <h1 className="v2-h1">וואטסאפ</h1>
+            <p className="v2-sub mb-0">שיחות עם תושבים במספר הצוות · מענה בתוך חלון 24 השעות</p>
+          </div>
+        )}
         <div className="v2-row">
           <button type="button" className="v2-btn v2-btn-primary v2-btn-sm" onClick={() => setNewChatOpen((v) => !v)}>
             + שיחה חדשה
