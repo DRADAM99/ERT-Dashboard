@@ -42,6 +42,10 @@ import {
 import { evaluateResponderIntro, hasResponderPrefix, resolveStaffFullName } from "@/lib/whatsapp/responder";
 import { authFetchForm, authFetchJson } from "@/lib/whatsapp/client";
 import { extractMessageLocation } from "@/lib/whatsapp/location";
+import {
+  buildChamalAssignmentUsers,
+  resolveAssignedUser,
+} from "@/lib/whatsapp/chamalTeam";
 import MediaAttachment, { isMediaPlaceholder, VoiceNote } from "@/components/v2/inbox/MediaAttachment";
 import LocationAttachment from "@/components/v2/inbox/LocationAttachment";
 import PresetsMenu from "@/components/v2/inbox/PresetsMenu";
@@ -455,29 +459,35 @@ export default function InboxWorkspace({ openConversationId = null, openResident
     [selectedId, toast]
   );
 
-  const assignmentUsers = useMemo(() => {
-    const map = new Map((users || []).filter((user) => user.id).map((user) => [user.id, user]));
-    if (currentUser?.uid && !map.has(currentUser.uid)) {
-      map.set(currentUser.uid, { id: currentUser.uid, email: currentUser.email || "", alias });
-    }
-    return [...map.values()].sort((a, b) => {
-      if (a.id === currentUser?.uid) return -1;
-      if (b.id === currentUser?.uid) return 1;
-      return (a.alias || a.email || "").localeCompare(b.alias || b.email || "", "he");
-    });
-  }, [users, currentUser?.uid, currentUser?.email, alias]);
+  const assignmentUsers = useMemo(
+    () =>
+      buildChamalAssignmentUsers({
+        users,
+        currentUser,
+        currentUserData,
+        alias,
+      }),
+    [users, currentUser, currentUserData, alias]
+  );
 
-  const assignedUser = useMemo(() => {
-    const assignedTo = selectedConversation?.assignedTo;
-    if (!assignedTo) return null;
-    return assignmentUsers.find((u) => u.id === assignedTo || u.email === assignedTo || u.alias === assignedTo) || null;
-  }, [assignmentUsers, selectedConversation?.assignedTo]);
+  // Resolve from the full users list so a legacy non-חמ"ל assignee still shows on the trigger.
+  const assignedUser = useMemo(
+    () =>
+      resolveAssignedUser({
+        users,
+        assignedTo: selectedConversation?.assignedTo,
+        fallbackUsers: assignmentUsers,
+      }),
+    [users, assignmentUsers, selectedConversation?.assignedTo]
+  );
 
   const assignLabel = isMine(selectedConversation)
     ? "שיוך: אליי"
     : assignedUser
       ? `שיוך: ${assignedUser.alias || assignedUser.email}`
-      : "שיוך שיחה";
+      : selectedConversation?.assignedTo
+        ? `שיוך: ${selectedConversation.assignedTo}`
+        : "שיוך שיחה";
 
   const reportSendError = (error) => {
     toast({ title: friendlySendError(error.message), variant: "destructive" });
