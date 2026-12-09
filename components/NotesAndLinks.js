@@ -13,8 +13,11 @@ import {
   orderBy,
   onSnapshot,
 } from "firebase/firestore";
-import { X } from "lucide-react";
+import { FileText, Paperclip, Plus, StickyNote, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+
+const iconBtnClass =
+  "grid h-8 w-8 shrink-0 place-items-center rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--v2-accent)]/40";
 
 const DEPARTMENTS = ["לוגיסטיקה", "אוכלוסיה", "רפואה", "חוסן", 'חמ"ל', "אחר"];
 
@@ -293,22 +296,34 @@ export default function NotesAndLinks({ section }) {
                 )}
               </div>
               <button
+                type="button"
                 onClick={() => deleteNote(note.id)}
-                className="absolute top-0 right-1 text-red-400 text-xs"
+                className="absolute -top-1.5 -start-1.5 grid h-5 w-5 place-items-center rounded-full bg-white text-red-500 shadow-sm ring-1 ring-red-100 hover:bg-red-50 hover:text-red-600"
                 title="מחק פתק"
+                aria-label="מחק פתק"
               >
-                ×
+                <X className="h-3 w-3" strokeWidth={2.5} />
               </button>
             </div>
           );
         })}
 
         <button
+          type="button"
           onClick={() => setModalOpen(true)}
-          className="text-yellow-600 text-2xl"
+          className={`${iconBtnClass} text-amber-700 hover:bg-amber-50 hover:text-amber-800`}
           title="הוסף פתק"
+          aria-label="הוסף פתק"
         >
-          📝+
+          <span className="relative inline-flex">
+            <StickyNote className="h-4 w-4" strokeWidth={2} />
+            <span
+              className="absolute -bottom-1.5 -end-1.5 grid h-3 w-3 place-items-center rounded-full bg-amber-100 text-amber-800 ring-1 ring-white"
+              aria-hidden
+            >
+              <Plus className="h-2.5 w-2.5" strokeWidth={3} />
+            </span>
+          </span>
         </button>
 
         {modalOpen && typeof document !== "undefined" && createPortal(
@@ -512,30 +527,44 @@ export default function NotesAndLinks({ section }) {
     return (
       <div className="flex items-center gap-2">
         {links.map((link) => (
-          <div key={link.id} className="flex items-center gap-1">
+          <div key={link.id} className="flex items-center gap-0.5">
             <a
               href={link.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-blue-600 text-xl"
+              className={`${iconBtnClass} text-[var(--v2-accent)] hover:bg-[var(--v2-accent-soft)]`}
               title={link.title}
+              aria-label={`פתח קישור: ${link.title}`}
             >
-              📄
+              <FileText className="h-4 w-4" strokeWidth={2} />
             </a>
             <button
+              type="button"
               onClick={() => deleteLink(link.id)}
-              className="text-red-400 text-xs"
+              className={`${iconBtnClass} h-6 w-6 text-red-500 hover:bg-red-50 hover:text-red-600`}
+              title="מחק קישור"
+              aria-label={`מחק קישור: ${link.title}`}
             >
-              x
+              <X className="h-3.5 w-3.5" strokeWidth={2.5} />
             </button>
           </div>
         ))}
         <button
+          type="button"
           onClick={() => setModalOpen(true)}
-          className="text-green-600 text-2xl"
+          className={`${iconBtnClass} text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800`}
           title="הוסף קישור"
+          aria-label="הוסף קישור"
         >
-          📎+
+          <span className="relative inline-flex">
+            <Paperclip className="h-4 w-4" strokeWidth={2} />
+            <span
+              className="absolute -bottom-1.5 -end-1.5 grid h-3 w-3 place-items-center rounded-full bg-emerald-100 text-emerald-800 ring-1 ring-white"
+              aria-hidden
+            >
+              <Plus className="h-2.5 w-2.5" strokeWidth={3} />
+            </span>
+          </span>
         </button>
 
         {modalOpen && typeof document !== "undefined" && createPortal(
