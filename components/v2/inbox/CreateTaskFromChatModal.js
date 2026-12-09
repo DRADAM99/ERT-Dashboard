@@ -254,6 +254,7 @@ export default function CreateTaskFromChatModal({
       toast({
         title: "משימה נוצרה בהצלחה",
         description: `נוספה למחלקת ${form.department}`,
+        variant: "success",
       });
       onCreated?.(taskId);
       onClose?.();

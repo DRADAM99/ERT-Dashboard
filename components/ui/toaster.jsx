@@ -4,6 +4,7 @@ import {
   Toast,
   ToastClose,
   ToastDescription,
+  ToastIcon,
   ToastProvider,
   ToastTitle,
   ToastViewport,
@@ -14,17 +15,18 @@ export function Toaster() {
   const { toasts } = useToast()
 
   return (
-    <ToastProvider>
+    <ToastProvider duration={5000} swipeDirection="left">
       {toasts.map(function ({ id, title, description, action, ...props }) {
         return (
           <Toast key={id} {...props}>
-            <div className="grid gap-1">
+            <ToastIcon />
+            <div className="min-w-0 flex-1 space-y-1">
               {title && <ToastTitle>{title}</ToastTitle>}
               {description && (
                 <ToastDescription>{description}</ToastDescription>
               )}
+              {action && <div className="pt-1.5">{action}</div>}
             </div>
-            {action}
             <ToastClose />
           </Toast>
         )
@@ -32,4 +34,4 @@ export function Toaster() {
       <ToastViewport />
     </ToastProvider>
   )
-} 
+}

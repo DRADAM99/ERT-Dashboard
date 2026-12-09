@@ -217,7 +217,7 @@ export default function AdminPanel({
     const sheetUrl = current.sheetUrl.trim();
     const sheetName = current.sheetName.trim() || "גיליון1";
     if (!sheetUrl) {
-      toast({ title: "חסר קישור", description: "יש להזין קישור או מזהה Google Sheet", variant: "destructive" });
+      toast({ title: "חסר קישור", description: "יש להזין קישור או מזהה Google Sheet", variant: "warning" });
       return;
     }
 
@@ -239,6 +239,7 @@ export default function AdminPanel({
       toast({
         title: "הגיליון אומת",
         description: `נמצאו ${verification.residentCount} תושבים במצב ${current.label}`,
+        variant: "success",
       });
     } catch (error) {
       toast({
@@ -257,7 +258,7 @@ export default function AdminPanel({
     const sheetName = current.sheetName.trim() || "גיליון1";
     const sheetId = current.sheetId || extractSheetId(sheetUrl);
     if (!sheetId) {
-      toast({ title: "חסר קישור", description: "יש להזין קישור או מזהה Google Sheet", variant: "destructive" });
+      toast({ title: "חסר קישור", description: "יש להזין קישור או מזהה Google Sheet", variant: "warning" });
       return;
     }
 
@@ -279,7 +280,7 @@ export default function AdminPanel({
         },
         { merge: true }
       );
-      toast({ title: "מקור נשמר", description: `מקור התושבים עבור ${current.label} נשמר בהצלחה` });
+      toast({ title: "מקור נשמר", description: `מקור התושבים עבור ${current.label} נשמר בהצלחה`, variant: "success" });
     } catch (error) {
       toast({
         title: "שמירה נכשלה",
@@ -295,7 +296,7 @@ export default function AdminPanel({
   const handleCreateUser = async (e) => {
     e.preventDefault();
     if (!newUserEmail || !newUserPassword || !newUserFullName || !newUserDepartment) {
-      toast({ title: "שגיאה", description: "יש למלא את כל השדות הנדרשים", variant: "destructive" });
+      toast({ title: "שדות חסרים", description: "יש למלא את כל השדות הנדרשים", variant: "warning" });
       return;
     }
     setIsCreatingUser(true);
@@ -333,6 +334,7 @@ export default function AdminPanel({
       toast({
         title: "משתמש נוצר בהצלחה",
         description: `המשתמש ${newUserFullName} נוצר בהצלחה במחלקת ${newUserDepartment}`,
+        variant: "success",
       });
       await signInWithEmailAndPassword(auth, adminEmail, adminPassword);
       setNewUserFullName("");
@@ -376,7 +378,7 @@ export default function AdminPanel({
         { merge: true }
       );
       onCategoriesChange(updated);
-      toast({ title: "מחלקות עודכנו", description: "רשימת המחלקות נשמרה בהצלחה" });
+      toast({ title: "מחלקות עודכנו", description: "רשימת המחלקות נשמרה בהצלחה", variant: "success" });
     } catch {
       toast({ title: "שגיאה", description: "שמירת המחלקות נכשלה", variant: "destructive" });
     } finally {
@@ -391,7 +393,7 @@ export default function AdminPanel({
   const geocodeYishuv = async () => {
     const yishuvName = String(mapForm.yishuvName || "").trim();
     if (!yishuvName) {
-      toast({ title: "חסר יישוב", description: "יש להזין שם יישוב", variant: "destructive" });
+      toast({ title: "חסר יישוב", description: "יש להזין שם יישוב", variant: "warning" });
       return null;
     }
 
@@ -418,6 +420,7 @@ export default function AdminPanel({
       toast({
         title: "מיקום אומת",
         description: data.formattedAddress || `${data.lat}, ${data.lng}`,
+        variant: "success",
       });
       return data;
     } catch {
@@ -431,7 +434,7 @@ export default function AdminPanel({
   const saveMapConfig = async () => {
     const yishuvName = String(mapForm.yishuvName || "").trim();
     if (!yishuvName) {
-      toast({ title: "חסר יישוב", description: "יש להזין שם יישוב", variant: "destructive" });
+      toast({ title: "חסר יישוב", description: "יש להזין שם יישוב", variant: "warning" });
       return;
     }
 
@@ -463,7 +466,7 @@ export default function AdminPanel({
         },
         { merge: true }
       );
-      toast({ title: "נשמר", description: `מרכז המפה עודכן ל־${yishuvName}` });
+      toast({ title: "נשמר", description: `מרכז המפה עודכן ל־${yishuvName}`, variant: "success" });
     } catch {
       toast({ title: "שגיאה", description: "שמירת הגדרות המפה נכשלה", variant: "destructive" });
     } finally {

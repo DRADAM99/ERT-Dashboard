@@ -327,7 +327,8 @@ const handleClick2Call = async (phoneNumber) => {
     if (response.ok) {
       toast({
         title: "התקשרות מתבצעת",
-        description: `שיחה ל-${phoneNumber} הופעלה דרך המרכזיה.`
+        description: `שיחה ל-${phoneNumber} הופעלה דרך המרכזיה.`,
+        variant: "info",
       });
     } else {
       const errorText = await response.text();
@@ -421,6 +422,7 @@ const handleClick2Call = async (phoneNumber) => {
       toast({
         title: "מצב חירום עודכן",
         description: `המערכת עברה למצב ${normalizedMode === EMERGENCY_MODES.LIVE ? "חי" : "תרגיל"}`,
+        variant: "success",
       });
     } catch (error) {
       console.error("Error updating emergency mode:", error);
@@ -783,7 +785,7 @@ const handleFollowUpClick = async (lead) => {
       toast({
         title: "הפעולה חסומה",
         description: "הגדרות מצב החירום עדיין נטענות",
-        variant: "destructive"
+        variant: "warning"
       });
       return;
     }
@@ -811,7 +813,7 @@ const handleFollowUpClick = async (lead) => {
           toast({
             title: `${endLabel} עם אזהרה`,
             description: `Firebase נוקה, אך ${warnings.join(" · ")}`,
-            variant: "destructive",
+            variant: "warning",
           });
         } else {
           toast({
@@ -819,6 +821,7 @@ const handleFollowUpClick = async (lead) => {
             description: `הנתונים יוצאו ונוקו בהצלחה (${summary.deletedResidents || 0} תושבים, ${summary.deletedTasks || 0} משימות${
               summary.resetResidents ? `, ${summary.resetResidents} סטטוסים אופסו` : ""
             })`,
+            variant: "success",
           });
         }
         
@@ -851,7 +854,7 @@ const handleFollowUpClick = async (lead) => {
       toast({
         title: "הפעולה חסומה",
         description: "הגדרות מצב החירום עדיין נטענות",
-        variant: "destructive"
+        variant: "warning"
       });
       return;
     }
@@ -911,6 +914,7 @@ const handleFollowUpClick = async (lead) => {
         description: isDrillMode
           ? "תרגיל נרשם במערכת — הודעות תרגיל יישלחו"
           : "אירוע חירום נרשם במערכת — הודעות חירום יישלחו",
+        variant: "success",
       });
 
     } catch (error) {
@@ -1461,7 +1465,7 @@ useEffect(() => {
     }
     try {
       await deleteDoc(doc(db, "leads", leadId));
-      toast({ title: "הדיווח נמחק", description: "דיווח הוסר מהמערכת." });
+      toast({ title: "הדיווח נמחק", description: "דיווח הוסר מהמערכת.", variant: "success" });
       setConfirmingDeleteLeadId(null);
     } catch (error) {
       console.error("שגיאה במחיקת דיווח:", error);
@@ -1483,7 +1487,7 @@ useEffect(() => {
       // Add to Firestore
       await addDoc(collection(db, "leads"), duplicatedLead);
       // No need to update local state, real-time listener will update leads
-      toast({ title: "הדיווח שוכפל", description: "נוצר דיווח חדש משוכפל." });
+      toast({ title: "הדיווח שוכפל", description: "נוצר דיווח חדש משוכפל.", variant: "success" });
     } catch (error) {
       console.error("שגיאה בשכפול דיווח:", error);
       alert("שגיאה בשכפול דיווח. נסה שוב.");
@@ -1716,6 +1720,7 @@ const filteredResidents = useMemo(() => {
       toast({
         title: "תזכורת נשלחה",
         description: "נשלחה תזכורת למשתמש המוקצה למשימה",
+        variant: "success",
       });
     } catch (error) {
       console.error('Error sending nudge:', error);
@@ -1799,6 +1804,7 @@ const filteredResidents = useMemo(() => {
       toast({
         title: "סטטוס עודכן",
         description: `סטטוס התושב עודכן ל${newStatus}`,
+        variant: "success",
       });
     } catch (error) {
       console.error('Error updating resident status:', error);

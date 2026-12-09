@@ -28,7 +28,7 @@ export default function MapWorkspace({ openResidentId, sharedLocation = null }) 
       if (event.data?.type === "COPY_LOCATION" && event.data?.url) {
         navigator.clipboard
           ?.writeText(event.data.url)
-          .then(() => toast({ title: "קישור המיקום הועתק" }))
+          .then(() => toast({ title: "קישור המיקום הועתק", variant: "success" }))
           .catch(() => {});
       }
       if (event.data?.type === "OPEN_WHATSAPP_CONVERSATION" && event.data?.conversationId) {

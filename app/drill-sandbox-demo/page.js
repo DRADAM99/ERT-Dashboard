@@ -19,7 +19,10 @@ export default function DrillSandboxDemoPage() {
   const [selectedId, setSelectedId] = useState(null);
   const [draft, setDraft] = useState(() => emptyScenario());
   const [activeRun, setActiveRun] = useState(null);
-  const [notice, setNotice] = useState("תצוגה מקומית עם תושבי דמו. לא נכתב ל-Firestore ולא נשלח וואטסאפ.");
+  const [notice, setNotice] = useState({
+    message: "תצוגה מקומית עם תושבי דמו. לא נכתב ל-Firestore ולא נשלח וואטסאפ.",
+    variant: "info",
+  });
   const [nowMs, setNowMs] = useState(() => Date.now());
 
   useEffect(() => {
@@ -35,7 +38,7 @@ export default function DrillSandboxDemoPage() {
       return [{ ...next }, ...without];
     });
     setSelectedId(id);
-    setNotice("הטיוטה נשמרה רק במסך הזה.");
+    setNotice({ message: "הטיוטה נשמרה רק במסך הזה.", variant: "success" });
   };
 
   const onActivate = () => {
@@ -44,7 +47,7 @@ export default function DrillSandboxDemoPage() {
       scenario: draft,
     });
     if (!plan.ok) {
-      setNotice(plan.error);
+      setNotice({ message: plan.error, variant: "error" });
       return;
     }
     setActiveRun({
@@ -60,7 +63,10 @@ export default function DrillSandboxDemoPage() {
     });
     setNowMs(Date.now());
     const first = plan.perMinute[0];
-    setNotice(`תצוגה מקומית: לא נכתבו סטטוסים ולא פורסמה הודעה. דקה 1 הייתה כותבת ${first?.ok || 0} הכל בסדר, ${first?.help || 0} זקוקים לסיוע, ${first?.unsure || 0} לא בטוח.`);
+    setNotice({
+      message: `תצוגה מקומית: לא נכתבו סטטוסים ולא פורסמה הודעה. דקה 1 הייתה כותבת ${first?.ok || 0} הכל בסדר, ${first?.help || 0} זקוקים לסיוע, ${first?.unsure || 0} לא בטוח.`,
+      variant: "success",
+    });
   };
 
   const buckets = useMemo(() => {
@@ -81,7 +87,8 @@ export default function DrillSandboxDemoPage() {
         selectedId={selectedId}
         activeRun={activeRun}
         buckets={buckets}
-        notice={notice}
+        notice={notice.message}
+        noticeVariant={notice.variant}
         nowMs={nowMs}
         onChangeDraft={setDraft}
         onSelectScenario={(id) => {
@@ -110,7 +117,7 @@ export default function DrillSandboxDemoPage() {
             pauseReason: "manual",
             pausedAt: Date.now(),
           });
-          setNotice("תצוגה מקומית: השעון עצר. אין ריצה בענן.");
+          setNotice({ message: "תצוגה מקומית: השעון עצר. אין ריצה בענן.", variant: "warning" });
         }}
         onResume={() => {
           setActiveRun((current) => {
@@ -124,7 +131,7 @@ export default function DrillSandboxDemoPage() {
               pausedAt: null,
             };
           });
-          setNotice("תצוגה מקומית: ההמשך מאותה נקודה. אין כתיבה ל-Firestore.");
+          setNotice({ message: "תצוגה מקומית: ההמשך מאותה נקודה. אין כתיבה ל-Firestore.", variant: "success" });
         }}
       />
     </div>

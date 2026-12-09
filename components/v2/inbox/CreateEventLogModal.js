@@ -162,7 +162,7 @@ export default function CreateEventLogModal({
   const handleSubmit = async (event) => {
     event.preventDefault();
     if (!currentUser) {
-      toast({ title: "יש להתחבר כדי לרשום אירוע", variant: "destructive" });
+      toast({ title: "יש להתחבר כדי לרשום אירוע", variant: "warning" });
       return;
     }
     const cleanDescription = description.trim();
@@ -265,6 +265,7 @@ export default function CreateEventLogModal({
       toast({
         title: "האירוע נוסף ליומן האירועים",
         description: department ? `שויך למחלקת ${department}` : "נשמר ומוצג כעת ביומן האירועים",
+        variant: "success",
         action: (
           <ToastAction altText="צפה ביומן אירועים" asChild>
             <Link href={`/events?open=${encodeURIComponent(docRef.id)}`}>צפה ביומן</Link>

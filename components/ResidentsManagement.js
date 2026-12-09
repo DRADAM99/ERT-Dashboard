@@ -62,6 +62,7 @@ function ResidentsManagement({ residents, tasks = [], statusColorMap = {}, statu
       toast({
         title: "סנכרון הושלם",
         description: `${result.data.count} תושבים עודכנו בהצלחה`,
+        variant: "success",
       });
     } catch (err) {
       toast({

@@ -208,4 +208,143 @@
   box-shadow: 0 0 0 2px #a7c7e733 inset, 0 2px 12px 0 #a7c7e722;
   border-radius: 10px;
   z-index: 1;
-} 
+}
+
+/* Notification / toast banners: elevation, semantic styling, and entrance/exit motion */
+@keyframes ert-toast-in-mobile {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -18px, 0) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes ert-toast-out-mobile {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, -14px, 0) scale(0.96);
+  }
+}
+
+@keyframes ert-toast-in-desktop {
+  0% {
+    opacity: 0;
+    transform: translate3d(-28px, 8px, 0) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes ert-toast-out-desktop {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-28px, 4px, 0) scale(0.96);
+  }
+}
+
+@keyframes ert-toast-swipe-out {
+  0% {
+    opacity: 1;
+    transform: translateX(var(--radix-toast-swipe-end-x));
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(calc(-100% - 24px));
+  }
+}
+
+@keyframes ert-banner-in {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -6px, 0) scale(0.99);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.ert-toast {
+  font-family: Rubik, var(--font-geist-sans), "Segoe UI", sans-serif;
+  box-shadow:
+    0 12px 28px -6px rgba(15, 23, 42, 0.18),
+    0 4px 12px -2px rgba(15, 23, 42, 0.1),
+    0 0 0 1px rgba(255, 255, 255, 0.65) inset;
+  will-change: transform, opacity;
+}
+
+.ert-toast[data-state="open"] {
+  animation: ert-toast-in-mobile 300ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.ert-toast[data-state="closed"] {
+  animation: ert-toast-out-mobile 220ms cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+
+@media (min-width: 640px) {
+  .ert-toast[data-state="open"] {
+    animation: ert-toast-in-desktop 320ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+
+  .ert-toast[data-state="closed"] {
+    animation: ert-toast-out-desktop 220ms cubic-bezier(0.4, 0, 1, 1) forwards;
+  }
+}
+
+.ert-toast[data-swipe="move"] {
+  transform: translateX(var(--radix-toast-swipe-move-x));
+  transition: none;
+}
+
+.ert-toast[data-swipe="cancel"] {
+  transform: translateX(0);
+  transition: transform 200ms ease-out;
+}
+
+.ert-toast[data-swipe="end"] {
+  animation: ert-toast-swipe-out 180ms ease-out forwards;
+}
+
+.ert-inline-banner {
+  box-shadow:
+    0 8px 20px -6px rgba(15, 23, 42, 0.12),
+    0 2px 6px -1px rgba(15, 23, 42, 0.06);
+  animation: ert-banner-in 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ert-toast[data-state="open"],
+  .ert-toast[data-state="closed"],
+  .ert-toast[data-swipe="end"],
+  .ert-inline-banner {
+    animation-duration: 140ms;
+    animation-name: ert-toast-reduced-fade;
+  }
+
+  .ert-toast[data-state="closed"],
+  .ert-toast[data-swipe="end"] {
+    animation-direction: reverse;
+  }
+}
+
+@keyframes ert-toast-reduced-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}

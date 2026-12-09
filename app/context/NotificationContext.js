@@ -284,10 +284,18 @@ export function NotificationProvider({ children }) {
                 
                 // Show toast if enabled (visual update)
                 if (settings[type][subType].enabled) {
+                  const notificationVariant =
+                    rawType === 'resident'
+                      ? "error"
+                      : rawType === 'event' && subType === 'newevent'
+                        ? "warning"
+                        : rawType === 'task' && subType === 'done'
+                          ? "success"
+                          : "info";
                   toast({
                     title: "התראה חדשה",
                     description: notificationData.message,
-                    variant: rawType === 'resident' ? "destructive" : "default",
+                    variant: notificationVariant,
                   });
                 }
               }

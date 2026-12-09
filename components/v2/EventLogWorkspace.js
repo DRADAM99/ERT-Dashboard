@@ -157,6 +157,7 @@ export default function EventLogWorkspace({ openEventId }) {
       toast({
         title: "היומן נשמר",
         description: `${sanitizeEventFilename(logTitle, "event_log")}.csv`,
+        variant: "success",
       });
     } catch {
       const headers = ["שעה", "מדווח", "נמען", "תיאור", "מחלקה", "סטטוס", "עדכון אחרון"];
@@ -182,7 +183,7 @@ export default function EventLogWorkspace({ openEventId }) {
       link.click();
       document.body.removeChild(link);
       URL.revokeObjectURL(url);
-      toast({ title: "היומן נשמר", description: filename });
+      toast({ title: "היומן נשמר", description: filename, variant: "success" });
     }
   };
 
@@ -291,12 +292,12 @@ export default function EventLogWorkspace({ openEventId }) {
 
   const createDepartmentTask = async (event, extras = {}) => {
     if (!currentUser) {
-      toast({ title: "יש להתחבר כדי ליצור משימה", variant: "destructive" });
+      toast({ title: "יש להתחבר כדי ליצור משימה", variant: "warning" });
       return null;
     }
     const category = extras.category || extras.department || event.department;
     if (!category) {
-      toast({ title: "נא לבחור מחלקה", variant: "destructive" });
+      toast({ title: "נא לבחור מחלקה", variant: "warning" });
       return null;
     }
     return createTask({
@@ -311,7 +312,7 @@ export default function EventLogWorkspace({ openEventId }) {
   const saveEvent = async (event) => {
     event.preventDefault();
     if (!currentUser) {
-      toast({ title: "יש להתחבר כדי לרשום אירוע", variant: "destructive" });
+      toast({ title: "יש להתחבר כדי לרשום אירוע", variant: "warning" });
       return;
     }
     if (saving) return;
@@ -346,7 +347,7 @@ export default function EventLogWorkspace({ openEventId }) {
       setForm({ ...emptyForm, reporter: alias, recipient: alias });
       setAdding(false);
       setSelectedId(docRef.id);
-      toast({ title: "האירוע נרשם" });
+      toast({ title: "האירוע נרשם", variant: "success" });
     } catch (error) {
       toast({ title: "שגיאה ברישום אירוע", description: error.message, variant: "destructive" });
     } finally {
@@ -383,7 +384,7 @@ export default function EventLogWorkspace({ openEventId }) {
         }
       }
       setEditing(false);
-      toast({ title: "האירוע עודכן" });
+      toast({ title: "האירוע עודכן", variant: "success" });
     } catch (error) {
       toast({ title: "שגיאה בעדכון אירוע", description: error.message, variant: "destructive" });
     } finally {
@@ -429,7 +430,7 @@ export default function EventLogWorkspace({ openEventId }) {
           link: `/events?open=${eventId}`,
         });
       }
-      toast({ title: "הסטטוס עודכן" });
+      toast({ title: "הסטטוס עודכן", variant: "success" });
     } catch (error) {
       toast({ title: "שגיאה בעדכון סטטוס", description: error.message, variant: "destructive" });
     }
@@ -459,7 +460,7 @@ export default function EventLogWorkspace({ openEventId }) {
         priority: taskPriority,
         status: taskStatus,
       });
-      if (taskId) toast({ title: "משימה נוצרה מהאירוע" });
+      if (taskId) toast({ title: "משימה נוצרה מהאירוע", variant: "success" });
     } catch (error) {
       toast({ title: "שגיאה ביצירת משימה", description: error.message, variant: "destructive" });
     } finally {
@@ -480,14 +481,14 @@ export default function EventLogWorkspace({ openEventId }) {
             .map((row) => rowFromCsv(row, alias))
             .filter(Boolean);
           if (!rows.length) {
-            toast({ title: "לא נמצאו שורות לייבוא", variant: "destructive" });
+            toast({ title: "לא נמצאו שורות לייבוא", variant: "warning" });
             return;
           }
           const chunkSize = 20;
           for (let i = 0; i < rows.length; i += chunkSize) {
             await Promise.all(rows.slice(i, i + chunkSize).map((row) => addDoc(collection(db, "eventLogs"), row)));
           }
-          toast({ title: `יובאו ${rows.length} אירועים` });
+          toast({ title: `יובאו ${rows.length} אירועים`, variant: "success" });
         } catch (error) {
           toast({ title: "שגיאה בייבוא", description: error.message, variant: "destructive" });
         } finally {
