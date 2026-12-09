@@ -255,22 +255,42 @@ export default function ResidentRecord({ resident, onClose, variant = "pane" }) 
   };
 
   return (
-    <aside className={sheet ? "min-h-full overflow-auto bg-white p-4" : "h-full overflow-auto bg-white p-[18px_16px]"} dir="rtl">
-      <div className="mb-3 flex flex-wrap items-center gap-2">
-        {onClose && (
-          <button className="v2-btn v2-btn-sm" type="button" onClick={onClose}>
-            סגירה
-          </button>
-        )}
-        {!onResidentsPage && (
-          <Link className="v2-btn v2-btn-sm" href={`/residents?open=${resident.id}`}>
-            מסך תושבים
-          </Link>
-        )}
-      </div>
+    <aside
+      className={
+        sheet
+          ? "flex h-full min-h-0 flex-col overflow-hidden bg-white"
+          : "flex h-full min-h-0 flex-col overflow-hidden bg-white"
+      }
+      dir="rtl"
+    >
+      {(onClose || !onResidentsPage) && (
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[var(--v2-line,#d2e4ea)] bg-white px-4 py-3">
+          <div className="flex flex-wrap items-center gap-2">
+            {onClose && (
+              <button className="v2-btn v2-btn-sm" type="button" onClick={onClose}>
+                סגירה
+              </button>
+            )}
+            {!onResidentsPage && (
+              <Link className="v2-btn v2-btn-sm" href={`/residents?open=${resident.id}`}>
+                מסך תושבים
+              </Link>
+            )}
+          </div>
+          <span className="truncate text-xs font-semibold text-[var(--v2-muted,#5f7384)]">כרטיס תושב</span>
+        </div>
+      )}
+
+      <div
+        className={
+          sheet
+            ? "min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 pb-[max(20px,env(safe-area-inset-bottom,0px))]"
+            : "min-h-0 flex-1 overflow-y-auto overscroll-contain p-[18px_16px]"
+        }
+      >
       <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 className="m-0 text-xl font-bold">{name}</h2>
+        <div className="min-w-0 flex-1">
+          <h2 className="m-0 break-words text-xl font-bold">{name}</h2>
           <p className="v2-sub" style={{ marginBottom: 0 }}>
             {phone || "אין טלפון"}
           </p>
@@ -281,7 +301,7 @@ export default function ResidentRecord({ resident, onClose, variant = "pane" }) 
             </span>
           </div>
         </div>
-        <div className="v2-res-actions">
+        <div className="v2-res-actions shrink-0">
           {wa && (
             <a
               className="v2-btn v2-btn-icon v2-btn-wa"
@@ -307,7 +327,7 @@ export default function ResidentRecord({ resident, onClose, variant = "pane" }) 
         {IDENTITY_FIELDS.map((field) => (
           <label key={field} className={field === "הערות" ? "span-2" : undefined}>
             <span className="v2-label">{field}</span>
-            <div className="v2-search" style={{ width: "100%", minWidth: 0 }}>
+            <div className="v2-search break-words [overflow-wrap:anywhere]" style={{ width: "100%", minWidth: 0 }}>
               {field === "טלפון" && tel ? (
                 <a href={tel}>{formatResidentValue(getFieldValue(resident, field), field) || "—"}</a>
               ) : (
@@ -318,15 +338,15 @@ export default function ResidentRecord({ resident, onClose, variant = "pane" }) 
         ))}
         <label>
           <span className="v2-label">Event ID</span>
-          <div className="v2-search" style={{ width: "100%", minWidth: 0 }}>{resident.event_id || resident.eventId || "—"}</div>
+          <div className="v2-search break-words [overflow-wrap:anywhere]" style={{ width: "100%", minWidth: 0 }}>{resident.event_id || resident.eventId || "—"}</div>
         </label>
         <label>
           <span className="v2-label">נוצר</span>
-          <div className="v2-search" style={{ width: "100%", minWidth: 0 }}>{formatDateTime(resident.createdAt) || "—"}</div>
+          <div className="v2-search break-words [overflow-wrap:anywhere]" style={{ width: "100%", minWidth: 0 }}>{formatDateTime(resident.createdAt) || "—"}</div>
         </label>
         <label>
           <span className="v2-label">עודכן</span>
-          <div className="v2-search" style={{ width: "100%", minWidth: 0 }}>
+          <div className="v2-search break-words [overflow-wrap:anywhere]" style={{ width: "100%", minWidth: 0 }}>
             {formatDateTime(resident.syncedAt || resident.updatedAt) || "—"}
           </div>
         </label>
@@ -417,10 +437,11 @@ export default function ResidentRecord({ resident, onClose, variant = "pane" }) 
                 <span>{item.userAlias}</span>
                 <span>{formatDateTime(item.timestamp)}</span>
               </div>
-              <p className="mt-1">{item.text}</p>
+              <p className="mt-1 break-words [overflow-wrap:anywhere]">{item.text}</p>
             </div>
           ))}
         </div>
+      </div>
       </div>
     </aside>
   );

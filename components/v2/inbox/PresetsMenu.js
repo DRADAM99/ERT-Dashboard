@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { collection, onSnapshot, orderBy, query } from "firebase/firestore";
 import { db } from "@/firebase";
 import { authFetchJson } from "@/lib/whatsapp/client";
+import ModalFrame from "@/components/v2/ModalFrame";
 
 /**
  * Canned replies from `messagePresets`. Firestore rules keep that collection
@@ -84,8 +85,8 @@ export default function PresetsMenu({ onPick, onError, disabled = false }) {
       </button>
 
       {open && (
-        <div className="absolute bottom-full right-0 z-30 mb-2 w-72 rounded-xl border border-[var(--v2-line)] bg-white p-1 shadow-xl">
-          <div className="max-h-64 overflow-auto">
+        <div className="z-[85] flex max-h-[55dvh] flex-col overflow-hidden rounded-xl border border-[var(--v2-line)] bg-white p-1 shadow-xl max-md:fixed max-md:inset-x-3 max-md:bottom-[calc(72px+env(safe-area-inset-bottom,0px))] md:absolute md:bottom-full md:right-0 md:mb-2 md:w-72 md:max-w-[calc(100vw-24px)]">
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
             {presets.length === 0 && (
               <div className="px-3 py-4 text-center text-xs text-[var(--v2-muted)]">אין הודעות מוכנות עדיין</div>
             )}
@@ -99,12 +100,12 @@ export default function PresetsMenu({ onPick, onError, disabled = false }) {
                   setOpen(false);
                 }}
               >
-                <div className="text-sm font-semibold">{preset.title}</div>
+                <div className="truncate text-sm font-semibold">{preset.title}</div>
                 <div className="truncate text-xs text-[var(--v2-muted)]">{preset.text}</div>
               </button>
             ))}
           </div>
-          <div className="border-t border-[var(--v2-line)] p-1">
+          <div className="shrink-0 border-t border-[var(--v2-line)] p-1">
             <button
               type="button"
               className="block w-full rounded-lg px-3 py-2 text-right text-sm text-[var(--v2-accent)] hover:bg-[var(--v2-accent-soft)]"
@@ -119,80 +120,83 @@ export default function PresetsMenu({ onPick, onError, disabled = false }) {
         </div>
       )}
 
-      {manageOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => setManageOpen(false)}>
-          <div
-            className="max-h-[85dvh] w-full max-w-md overflow-auto rounded-2xl bg-white p-4"
-            dir="rtl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="mb-3 flex items-center justify-between">
-              <h3 className="text-base font-bold">הודעות מוכנות</h3>
-              <button
-                type="button"
-                className="text-[var(--v2-muted)] hover:text-[var(--v2-ink)]"
-                aria-label="סגירה"
-                onClick={() => setManageOpen(false)}
-              >
-                ✕
-              </button>
+      <ModalFrame
+        open={manageOpen}
+        onClose={() => setManageOpen(false)}
+        size="sm"
+        busy={saving}
+        title="הודעות מוכנות"
+        footer={
+          <button type="button" className="v2-btn" disabled={saving} onClick={() => setManageOpen(false)}>
+            סגור
+          </button>
+        }
+      >
+        <div className="space-y-2">
+          {presets.length === 0 && (
+            <div className="rounded-lg bg-[var(--v2-bg)] px-3 py-4 text-center text-xs text-[var(--v2-muted)]">
+              אין הודעות מוכנות עדיין
             </div>
-
-            <div className="space-y-2">
-              {presets.map((preset) => (
-                <div key={preset.id} className="flex items-start gap-2 rounded-lg border border-[var(--v2-line)] p-2">
-                  <div className="min-w-0 flex-1">
-                    <div className="text-sm font-semibold">{preset.title}</div>
-                    <div className="whitespace-pre-wrap break-words text-xs text-[var(--v2-muted)]">{preset.text}</div>
-                  </div>
-                  <button type="button" className="v2-btn v2-btn-sm" disabled={saving} onClick={() => {
+          )}
+          {presets.map((preset) => (
+            <div key={preset.id} className="flex flex-wrap items-start justify-between gap-2 rounded-lg border border-[var(--v2-line)] p-2.5">
+              <div className="min-w-0 flex-1 basis-40">
+                <div className="break-words text-sm font-semibold">{preset.title}</div>
+                <div className="whitespace-pre-wrap break-words text-xs text-[var(--v2-muted)] [overflow-wrap:anywhere]">{preset.text}</div>
+              </div>
+              <div className="flex shrink-0 items-center gap-1.5">
+                <button
+                  type="button"
+                  className="v2-btn v2-btn-sm"
+                  disabled={saving}
+                  onClick={() => {
                     setEditingId(preset.id);
                     setDraftTitle(preset.title || "");
                     setDraftText(preset.text || "");
-                  }}>
-                    ערוך
-                  </button>
-                  <button type="button" className="v2-btn v2-btn-sm text-red-600" disabled={saving} onClick={() => removePreset(preset.id)}>
-                    מחק
-                  </button>
-                </div>
-              ))}
-            </div>
-
-            <div className="mt-4 rounded-lg bg-[var(--v2-bg)] p-3">
-              <div className="mb-2 text-sm font-semibold">{editingId ? "עריכת הודעה" : "הודעה חדשה"}</div>
-              <input
-                className="v2-search mb-2 w-full bg-white"
-                placeholder="כותרת (למשל: מרכז סיוע)"
-                value={draftTitle}
-                onChange={(e) => setDraftTitle(e.target.value)}
-              />
-              <textarea
-                className="v2-textarea mb-2 w-full bg-white"
-                rows={3}
-                placeholder="תוכן ההודעה…"
-                value={draftText}
-                onChange={(e) => setDraftText(e.target.value)}
-              />
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  className="v2-btn v2-btn-primary v2-btn-sm"
-                  onClick={saveDraft}
-                  disabled={saving || !draftTitle.trim() || !draftText.trim()}
+                  }}
                 >
-                  {editingId ? "שמור שינויים" : "הוסף"}
+                  ערוך
                 </button>
-                {editingId && (
-                  <button type="button" className="v2-btn v2-btn-sm" onClick={resetDraft}>
-                    ביטול עריכה
-                  </button>
-                )}
+                <button type="button" className="v2-btn v2-btn-sm text-red-600" disabled={saving} onClick={() => removePreset(preset.id)}>
+                  מחק
+                </button>
               </div>
             </div>
+          ))}
+        </div>
+
+        <div className="mt-4 rounded-xl bg-[var(--v2-bg)] p-3">
+          <div className="mb-2 text-sm font-semibold">{editingId ? "עריכת הודעה" : "הודעה חדשה"}</div>
+          <input
+            className="v2-search mb-2 w-full min-w-0 bg-white"
+            placeholder="כותרת (למשל: מרכז סיוע)"
+            value={draftTitle}
+            onChange={(e) => setDraftTitle(e.target.value)}
+          />
+          <textarea
+            className="v2-textarea mb-2 w-full bg-white"
+            rows={3}
+            placeholder="תוכן ההודעה…"
+            value={draftText}
+            onChange={(e) => setDraftText(e.target.value)}
+          />
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              className="v2-btn v2-btn-primary v2-btn-sm"
+              onClick={saveDraft}
+              disabled={saving || !draftTitle.trim() || !draftText.trim()}
+            >
+              {editingId ? "שמור שינויים" : "הוסף"}
+            </button>
+            {editingId && (
+              <button type="button" className="v2-btn v2-btn-sm" onClick={resetDraft}>
+                ביטול עריכה
+              </button>
+            )}
           </div>
         </div>
-      )}
+      </ModalFrame>
     </div>
   );
 }

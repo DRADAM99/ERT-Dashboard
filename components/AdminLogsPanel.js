@@ -209,19 +209,22 @@ export default function AdminLogsPanel({ open, onClose }) {
   return (
     // Full-screen backdrop
     <div
-      className="fixed inset-0 z-[200] bg-black/50 flex items-stretch justify-center"
+      className="fixed inset-0 z-[200] flex items-stretch justify-center bg-black/50 sm:p-4"
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
     >
       {/* Panel */}
       <div
-        className="relative bg-white w-full max-w-6xl flex flex-col shadow-2xl"
+        className="relative flex h-[100dvh] w-full max-w-6xl flex-col overflow-hidden bg-white shadow-2xl sm:h-[calc(100dvh-2rem)] sm:rounded-2xl"
         dir="rtl"
+        role="dialog"
+        aria-modal="true"
+        aria-label="יומן לוגים — Green Eyes"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center gap-3 px-4 py-3 border-b bg-white shrink-0">
-          <h2 className="text-base font-bold flex-1">יומן לוגים — Green Eyes</h2>
-          <div className="flex items-center gap-2 text-sm">
+        <div className="flex shrink-0 flex-wrap items-center gap-2 border-b bg-white px-4 pb-3 pt-[max(12px,env(safe-area-inset-top,0px))]">
+          <h2 className="min-w-0 flex-1 truncate text-base font-bold">יומן לוגים — Green Eyes</h2>
+          <div className="flex flex-wrap items-center gap-1.5 text-sm">
             <span className="bg-blue-50 text-blue-700 px-2 py-0.5 rounded-full text-xs font-medium">
               {logs.length} סה"כ
             </span>
@@ -236,37 +239,39 @@ export default function AdminLogsPanel({ open, onClose }) {
               </span>
             )}
           </div>
-          <Button variant="ghost" size="icon" onClick={onClose} className="shrink-0" title="סגור">
+          <Button variant="ghost" size="icon" onClick={onClose} className="shrink-0" title="סגור" aria-label="סגור">
             <X className="h-5 w-5" />
           </Button>
         </div>
 
         {/* Inline delete confirmation banner */}
         {confirmDelete && (
-          <div className="flex items-center gap-3 px-4 py-3 bg-red-50 border-b border-red-200 shrink-0">
+          <div className="flex shrink-0 flex-wrap items-center gap-2.5 border-b border-red-200 bg-red-50 px-4 py-3">
             <AlertTriangle className="h-5 w-5 text-red-600 shrink-0" />
-            <p className="text-sm text-red-800 flex-1">
+            <p className="min-w-0 flex-1 basis-48 text-sm text-red-800">
               האם למחוק את כל <strong>{logs.length}</strong> הרשומות לצמיתות? לא ניתן לשחזר לוגים שנמחקו.
             </p>
-            <Button
-              size="sm"
-              variant="destructive"
-              onClick={handleDeleteAll}
-              disabled={deleting}
-              className="gap-1.5 shrink-0"
-            >
-              {deleting ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
-              {deleting ? "מוחק…" : "אשר מחיקה"}
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => setConfirmDelete(false)}
-              disabled={deleting}
-              className="shrink-0"
-            >
-              ביטול
-            </Button>
+            <div className="flex shrink-0 items-center gap-2">
+              <Button
+                size="sm"
+                variant="destructive"
+                onClick={handleDeleteAll}
+                disabled={deleting}
+                className="gap-1.5 shrink-0"
+              >
+                {deleting ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
+                {deleting ? "מוחק…" : "אשר מחיקה"}
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => setConfirmDelete(false)}
+                disabled={deleting}
+                className="shrink-0"
+              >
+                ביטול
+              </Button>
+            </div>
           </div>
         )}
 
@@ -278,13 +283,13 @@ export default function AdminLogsPanel({ open, onClose }) {
               placeholder="חיפוש בהודעות…"
               value={searchText}
               onChange={(e) => setSearchText(e.target.value)}
-              className="w-52 text-right bg-white"
+              className="w-full sm:w-52 bg-white text-right text-base sm:text-sm"
             />
             <Select value={levelFilter} onValueChange={setLevelFilter}>
-              <SelectTrigger className="w-32 text-right bg-white">
+              <SelectTrigger className="w-[calc(50%-0.25rem)] sm:w-32 text-right bg-white">
                 <SelectValue placeholder="רמת לוג" />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent className="z-[250]">
                 <SelectItem value="all">כל הרמות</SelectItem>
                 <SelectItem value="info">מידע</SelectItem>
                 <SelectItem value="warn">אזהרה</SelectItem>
@@ -292,10 +297,10 @@ export default function AdminLogsPanel({ open, onClose }) {
               </SelectContent>
             </Select>
             <Select value={eventFilter} onValueChange={setEventFilter}>
-              <SelectTrigger className="w-40 text-right bg-white">
+              <SelectTrigger className="w-[calc(50%-0.25rem)] sm:w-40 text-right bg-white">
                 <SelectValue placeholder="אירוע" />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent className="z-[250]">
                 <SelectItem value="all">כל האירועים</SelectItem>
                 {eventIds.map((id) => (
                   <SelectItem key={id} value={id}>{id}</SelectItem>
@@ -319,7 +324,7 @@ export default function AdminLogsPanel({ open, onClose }) {
           </div>
 
           {/* Action buttons */}
-          <div className="flex gap-2 items-center shrink-0">
+          <div className="flex flex-wrap gap-2 items-center shrink-0">
             <Button
               variant="outline"
               size="sm"
@@ -355,7 +360,7 @@ export default function AdminLogsPanel({ open, onClose }) {
         </div>
 
         {/* Table — scrollable */}
-        <div className="flex-1 overflow-auto">
+        <div className="min-h-0 flex-1 overflow-auto overscroll-contain">
           {loadingLogs ? (
             <div className="py-20 text-center text-gray-400 animate-pulse text-sm">טוען לוגים…</div>
           ) : filtered.length === 0 ? (
@@ -408,7 +413,7 @@ export default function AdminLogsPanel({ open, onClose }) {
         </div>
 
         {/* Footer */}
-        <div className="px-4 py-2 border-t bg-gray-50 text-xs text-gray-400 text-center shrink-0">
+        <div className="shrink-0 border-t bg-gray-50 px-4 pt-2 pb-[max(8px,env(safe-area-inset-bottom,0px))] text-center text-xs text-gray-400">
           מתעדכן בזמן אמת • לחץ על נתונים בטבלה להרחבה • Esc לסגירה
         </div>
       </div>

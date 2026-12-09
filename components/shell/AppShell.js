@@ -9,7 +9,7 @@ import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, us
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { restrictToParentElement, restrictToVerticalAxis } from "@dnd-kit/modifiers";
 import { CSS } from "@dnd-kit/utilities";
-import { GripVertical, Menu, Settings } from "lucide-react";
+import { GripVertical, Menu, Settings, X } from "lucide-react";
 import { auth, db } from "@/firebase";
 import { useAuth } from "@/app/context/AuthContext";
 import { useData } from "@/app/context/DataContext";
@@ -614,45 +614,63 @@ export default function AppShell({ children }) {
         </nav>
 
         {moreOpen && (
-          <div className="fixed inset-0 z-40 bg-black/40 md:hidden" onClick={() => setMoreOpen(false)}>
-            <div className="absolute bottom-0 right-0 left-0 rounded-t-2xl bg-white p-4 pb-[calc(16px+env(safe-area-inset-bottom))]" onClick={(e) => e.stopPropagation()}>
-              <div className="mb-3 text-sm font-semibold">עוד</div>
-              <button className="block w-full rounded-lg px-3 py-2 text-right hover:bg-[var(--v2-bg)]" onClick={() => { setMoreOpen(false); router.push("/tasks?new=1"); }}>+ משימה</button>
-              {isAdmin && (
-                <button className="block w-full rounded-lg px-3 py-2 text-right hover:bg-[var(--v2-bg)]" disabled={opsDisabled} onClick={() => { setMoreOpen(false); onToggleMode(emergencyMode !== EMERGENCY_MODES.LIVE); }}>
-                  מצב: {emergencyModeLabel}
+          <div className="fixed inset-0 z-[60] bg-black/40 md:hidden" onClick={() => setMoreOpen(false)}>
+            <div
+              className="absolute bottom-0 right-0 left-0 flex max-h-[calc(100dvh-env(safe-area-inset-top,0px)-24px)] flex-col overflow-hidden rounded-t-2xl bg-white shadow-2xl"
+              role="dialog"
+              aria-modal="true"
+              aria-label="תפריט נוסף"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex shrink-0 items-center justify-between border-b border-[var(--v2-line)] px-4 py-3">
+                <div className="text-sm font-bold text-[var(--v2-ink)]">עוד</div>
+                <button
+                  type="button"
+                  className="grid h-9 w-9 place-items-center rounded-lg text-[var(--v2-muted)] hover:bg-[var(--v2-bg)] hover:text-[var(--v2-ink)]"
+                  aria-label="סגירה"
+                  onClick={() => setMoreOpen(false)}
+                >
+                  <X className="h-4 w-4" />
                 </button>
-              )}
-              {isAdmin && (
-                <button className="block w-full rounded-lg px-3 py-2 text-right text-red-600 hover:bg-[var(--v2-bg)]" disabled={opsDisabled} onClick={() => { setMoreOpen(false); setShowGreenEyes(true); }}>
-                  {isDrill ? "הפעל תרגיל" : "ירוק בעיניים"}
-                </button>
-              )}
-              {isAdmin && (
-                <button className="block w-full rounded-lg px-3 py-2 text-right hover:bg-[var(--v2-bg)]" disabled={opsDisabled} onClick={() => { setMoreOpen(false); setShowEndEmergency(true); }}>
-                  {isDrill ? "סיים תרגיל" : "סיים אירוע"}
-                </button>
-              )}
-              {isAdmin && (
-                <button className="block w-full rounded-lg px-3 py-2 text-right hover:bg-[var(--v2-bg)]" onClick={() => { setMoreOpen(false); setShowAdminPanel(true); }}>
-                  ניהול
-                </button>
-              )}
-              {isAdmin && (
-                <Link className="block rounded-lg px-3 py-2 hover:bg-[var(--v2-bg)]" href="/drill-sandbox" onClick={() => setMoreOpen(false)}>
-                  ארגז חול לתרגיל
-                </Link>
-              )}
-              <div className="px-3 py-2">
-                <NotesAndLinks section="notes" />
-                <NotesAndLinks section="links" />
               </div>
-              <Link className="block rounded-lg px-3 py-2 font-medium text-[var(--v2-accent)] hover:bg-[var(--v2-bg)]" href="/classic" onClick={() => setMoreOpen(false)}>
-                עיצוב ישן
-              </Link>
-              <button className="w-full rounded-lg px-3 py-2 text-right text-red-600" onClick={() => signOut(auth).then(() => router.push("/login"))}>
-                התנתק
-              </button>
+              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 pb-[max(16px,env(safe-area-inset-bottom,0px))]">
+                <button className="block w-full rounded-lg px-3 py-2.5 text-right hover:bg-[var(--v2-bg)]" onClick={() => { setMoreOpen(false); router.push("/tasks?new=1"); }}>+ משימה</button>
+                {isAdmin && (
+                  <button className="block w-full rounded-lg px-3 py-2.5 text-right hover:bg-[var(--v2-bg)]" disabled={opsDisabled} onClick={() => { setMoreOpen(false); onToggleMode(emergencyMode !== EMERGENCY_MODES.LIVE); }}>
+                    מצב: {emergencyModeLabel}
+                  </button>
+                )}
+                {isAdmin && (
+                  <button className="block w-full rounded-lg px-3 py-2.5 text-right text-red-600 hover:bg-[var(--v2-bg)]" disabled={opsDisabled} onClick={() => { setMoreOpen(false); setShowGreenEyes(true); }}>
+                    {isDrill ? "הפעל תרגיל" : "ירוק בעיניים"}
+                  </button>
+                )}
+                {isAdmin && (
+                  <button className="block w-full rounded-lg px-3 py-2.5 text-right hover:bg-[var(--v2-bg)]" disabled={opsDisabled} onClick={() => { setMoreOpen(false); setShowEndEmergency(true); }}>
+                    {isDrill ? "סיים תרגיל" : "סיים אירוע"}
+                  </button>
+                )}
+                {isAdmin && (
+                  <button className="block w-full rounded-lg px-3 py-2.5 text-right hover:bg-[var(--v2-bg)]" onClick={() => { setMoreOpen(false); setShowAdminPanel(true); }}>
+                    ניהול
+                  </button>
+                )}
+                {isAdmin && (
+                  <Link className="block rounded-lg px-3 py-2.5 hover:bg-[var(--v2-bg)]" href="/drill-sandbox" onClick={() => setMoreOpen(false)}>
+                    ארגז חול לתרגיל
+                  </Link>
+                )}
+                <div className="flex flex-wrap items-center gap-3 px-3 py-2.5">
+                  <NotesAndLinks section="notes" />
+                  <NotesAndLinks section="links" />
+                </div>
+                <Link className="block rounded-lg px-3 py-2.5 font-medium text-[var(--v2-accent)] hover:bg-[var(--v2-bg)]" href="/classic" onClick={() => setMoreOpen(false)}>
+                  עיצוב ישן
+                </Link>
+                <button className="w-full rounded-lg px-3 py-2.5 text-right text-red-600 hover:bg-red-50" onClick={() => signOut(auth).then(() => router.push("/login"))}>
+                  התנתק
+                </button>
+              </div>
             </div>
           </div>
         )}
@@ -668,14 +686,14 @@ export default function AppShell({ children }) {
         <AdminLogsPanel open={showAdminLogs} onClose={() => setShowAdminLogs(false)} />
 
         <Dialog open={showGreenEyes} onOpenChange={setShowGreenEyes}>
-          <DialogContent className="bg-white text-center" dir="rtl">
+          <DialogContent className="bg-white text-right" dir="rtl">
             <DialogHeader>
               <DialogTitle>{isDrill ? "הפעלת תרגיל ירוק בעיניים" : "הפעלת נוהל ירוק בעיניים"}</DialogTitle>
             </DialogHeader>
             {isDrill && <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-800">מצב תרגיל — תישלח הודעת תרגיל בלבד</div>}
             <p className="text-sm">{isDrill ? "האם אתה בטוח שאתה רוצה להפעיל תרגיל?" : "האם אתה בטוח שאתה רוצה להפעיל נוהל ירוק בעיניים?"}</p>
             {activeSource?.sheetId && (
-              <div className="rounded border bg-[var(--v2-bg)] p-2 text-xs text-[var(--v2-muted)]">
+              <div className="break-words rounded border bg-[var(--v2-bg)] p-2 text-xs text-[var(--v2-muted)]">
                 {`מקור תושבים: ${emergencyModeLabel} / ${activeSource.sheetName || "גיליון1"}${
                   activeSource.lastVerified?.residentCount !== undefined
                     ? ` / ${activeSource.lastVerified.residentCount} תושבים אומתו`
@@ -683,11 +701,11 @@ export default function AppShell({ children }) {
                 }`}
               </div>
             )}
-            <DialogFooter className="gap-2">
-              <button className="v2-btn" type="button" onClick={() => setShowGreenEyes(false)}>לא</button>
-              <button className={`v2-btn text-white ${isDrill ? "bg-amber-500 border-amber-500" : "bg-red-600 border-red-600"}`} type="button" onClick={onGreenEyes}>
+            <DialogFooter className="flex-row flex-wrap justify-start gap-2 pt-2">
+              <button className={`v2-btn flex-1 text-white sm:flex-initial ${isDrill ? "bg-amber-500 border-amber-500" : "bg-red-600 border-red-600"}`} type="button" onClick={onGreenEyes}>
                 {isDrill ? "הפעל תרגיל" : "כן"}
               </button>
+              <button className="v2-btn" type="button" onClick={() => setShowGreenEyes(false)}>לא</button>
             </DialogFooter>
           </DialogContent>
         </Dialog>
@@ -698,10 +716,10 @@ export default function AppShell({ children }) {
               <DialogTitle className="text-red-600">{isDrill ? "סיום תרגיל" : "סיום אירוע חירום"}</DialogTitle>
             </DialogHeader>
             <div className="space-y-3 text-sm">
-              <p>
+              <p className="break-words">
                 <strong>מזהה אירוע:</strong> {emergencyEventId}
               </p>
-              <p>
+              <p className="break-words">
                 <strong>שם אירוע:</strong> יומן אירועים - חמ&quot;ל ({emergencyEventId})
               </p>
               <div className="rounded border border-red-200 bg-red-50 p-3 text-red-900">
@@ -720,11 +738,11 @@ export default function AppShell({ children }) {
                 </ul>
               </div>
             </div>
-            <DialogFooter className="gap-2">
-              <button className="v2-btn" type="button" onClick={() => setShowEndEmergency(false)}>ביטול</button>
-              <button className="v2-btn bg-red-600 text-white border-red-600" type="button" onClick={onEndEmergency}>
+            <DialogFooter className="flex-row flex-wrap justify-start gap-2 pt-2">
+              <button className="v2-btn flex-1 bg-red-600 text-white border-red-600 sm:flex-initial" type="button" onClick={onEndEmergency}>
                 {isDrill ? "סיים תרגיל וייצא נתונים" : "סיים אירוע וייצא נתונים"}
               </button>
+              <button className="v2-btn" type="button" onClick={() => setShowEndEmergency(false)}>ביטול</button>
             </DialogFooter>
           </DialogContent>
         </Dialog>

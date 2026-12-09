@@ -474,39 +474,35 @@ export default function StatusWorkspace({ onSwitchToWidgets } = {}) {
 
       <RecordOverlay open={!!liveSelectedResident} onClose={() => setSelectedResident(null)}>
         {liveSelectedResident && (
-          <>
-            <ResidentRecord
-              key={liveSelectedResident.id}
-              resident={liveSelectedResident}
-              variant="sheet"
-              onClose={() => setSelectedResident(null)}
-            />
-            <div className="border-t border-[var(--v2-line)] p-4">
-              <Link href={`/residents?open=${liveSelectedResident.id}`} className="v2-sec-link">
-                פתח במסך תושבים
-              </Link>
-            </div>
-          </>
+          <ResidentRecord
+            key={liveSelectedResident.id}
+            resident={liveSelectedResident}
+            variant="sheet"
+            onClose={() => setSelectedResident(null)}
+          />
         )}
       </RecordOverlay>
 
       <RecordOverlay open={!!selectedTimeline} onClose={() => setSelectedTimeline(null)}>
         {selectedTimeline && (
-          <div className="p-4" dir="rtl">
-            <div className="v2-row mb-3">
+          <div className="flex h-full min-h-0 flex-col overflow-hidden bg-white" dir="rtl">
+            <div className="flex shrink-0 items-center justify-between gap-2 border-b border-[var(--v2-line,#d2e4ea)] bg-white px-4 py-3">
               <button className="v2-btn v2-btn-sm" type="button" onClick={() => setSelectedTimeline(null)}>סגירה</button>
+              <span className="truncate text-xs font-semibold text-[var(--v2-muted,#5f7384)]">פרטי אירוע</span>
             </div>
-            <h2 className="v2-h1">פרטי אירוע</h2>
-            <p className="v2-sub mb-2">{formatDateTime(selectedTimeline.timestamp)}</p>
-            <p className="mb-3">{selectedTimeline.content}</p>
-            {timelineMeta(selectedTimeline) && (
-              <p className="mb-3 text-sm text-[var(--v2-muted)]">{timelineMeta(selectedTimeline)}</p>
-            )}
-            {selectedTimeline.href && (
-              <Link href={selectedTimeline.href} className="v2-btn v2-btn-primary v2-btn-sm inline-flex">
-                פתח במסך היעד
-              </Link>
-            )}
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 pb-[max(20px,env(safe-area-inset-bottom,0px))]">
+              <h2 className="v2-h1">פרטי אירוע</h2>
+              <p className="v2-sub mb-2">{formatDateTime(selectedTimeline.timestamp)}</p>
+              <p className="mb-3 break-words [overflow-wrap:anywhere]">{selectedTimeline.content}</p>
+              {timelineMeta(selectedTimeline) && (
+                <p className="mb-3 text-sm text-[var(--v2-muted)]">{timelineMeta(selectedTimeline)}</p>
+              )}
+              {selectedTimeline.href && (
+                <Link href={selectedTimeline.href} className="v2-btn v2-btn-primary v2-btn-sm inline-flex">
+                  פתח במסך היעד
+                </Link>
+              )}
+            </div>
           </div>
         )}
       </RecordOverlay>

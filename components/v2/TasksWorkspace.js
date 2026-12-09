@@ -16,6 +16,7 @@ import { DEFAULT_TASK_CATEGORIES, phoneHref } from "@/lib/residents";
 import { formatWhatsAppPhone } from "@/lib/whatsapp/constants";
 import { formatDateTime, formatDuration, relativeTime, toDate } from "@/components/v2/format";
 import { TaskTabs } from "@/components/TaskTabs";
+import ModalFrame from "@/components/v2/ModalFrame";
 import WhatsAppChatHistoryDialog from "@/components/v2/inbox/WhatsAppChatHistoryDialog";
 
 const TASK_PRIORITIES = ["דחוף", "רגיל", "נמוך"];
@@ -870,202 +871,219 @@ export default function TasksWorkspace({ openTaskId, startNew }) {
         </div>
       )}
 
-      {adding && (
-        <div className="v2-modal" onClick={closeForm}>
-          <div className="v2-card max-w-lg max-h-[90vh] overflow-auto p-4" onClick={(e) => e.stopPropagation()}>
-            <form onSubmit={submitTask}>
-              <h2 className="v2-h1">{editingId ? "עריכת משימה" : "משימה חדשה"}</h2>
-              {editingTask?.conversationId && (
-                <div className="mb-1 mt-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50/80 px-3 py-2">
-                  <div className="flex min-w-0 items-center gap-2 text-xs text-emerald-950">
-                    <FaWhatsapp className="h-4 w-4 shrink-0 text-emerald-600" />
-                    <div className="min-w-0">
-                      <div className="truncate font-semibold">
-                        {editingTask.conversationTitle || editingTask.residentName || "שיחת וואטסאפ מקושרת"}
-                      </div>
-                      {(editingTask.conversationPhone || editingTask.residentPhone) && (
-                        <div className="text-[11px] text-emerald-800/80" dir="ltr">
-                          {formatWhatsAppPhone(editingTask.conversationPhone || editingTask.residentPhone)}
-                        </div>
-                      )}
+      <ModalFrame
+        open={adding}
+        onClose={closeForm}
+        size="md"
+        title={editingId ? "עריכת משימה" : "משימה חדשה"}
+        footer={
+          <>
+            <button className="v2-btn v2-btn-primary flex-1 sm:flex-initial" type="submit" form="v2-task-modal-form">
+              שמירה
+            </button>
+            <button className="v2-btn" type="button" onClick={closeForm}>
+              ביטול
+            </button>
+          </>
+        }
+      >
+        <form id="v2-task-modal-form" onSubmit={submitTask}>
+          {editingTask?.conversationId && (
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50/80 px-3 py-2">
+              <div className="flex min-w-0 flex-1 items-center gap-2 text-xs text-emerald-950">
+                <FaWhatsapp className="h-4 w-4 shrink-0 text-emerald-600" />
+                <div className="min-w-0">
+                  <div className="truncate font-semibold">
+                    {editingTask.conversationTitle || editingTask.residentName || "שיחת וואטסאפ מקושרת"}
+                  </div>
+                  {(editingTask.conversationPhone || editingTask.residentPhone) && (
+                    <div className="truncate text-[11px] text-emerald-800/80" dir="ltr">
+                      {formatWhatsAppPhone(editingTask.conversationPhone || editingTask.residentPhone)}
                     </div>
-                  </div>
-                  <button
-                    type="button"
-                    className="v2-btn v2-btn-sm v2-btn-wa shrink-0"
-                    onClick={() => setChatHistoryTask(editingTask)}
-                  >
-                    <FaWhatsapp className="h-3.5 w-3.5" />
-                    <span>היסטוריית צ׳אט</span>
-                  </button>
-                </div>
-              )}
-              <div className="v2-fields">
-                <label className="span-2">
-                  <span className="v2-label">כותרת</span>
-                  <input className="v2-search" style={{ width: "100%", minWidth: 0 }} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} required />
-                </label>
-                <label className="span-2">
-                  <span className="v2-label">פירוט</span>
-                  <textarea className="v2-textarea" value={form.subtitle} onChange={(e) => setForm({ ...form, subtitle: e.target.value })} />
-                </label>
-                <label>
-                  <span className="v2-label">עדיפות</span>
-                  <select className="v2-search" style={{ width: "100%" }} value={form.priority} onChange={(e) => setForm({ ...form, priority: e.target.value })}>
-                    {TASK_PRIORITIES.map((item) => <option key={item}>{item}</option>)}
-                  </select>
-                </label>
-                <label>
-                  <span className="v2-label">מחלקה</span>
-                  <select className="v2-search" style={{ width: "100%" }} value={form.department} onChange={(e) => setForm({ ...form, department: e.target.value })}>
-                    {columns.map((item) => <option key={item}>{item}</option>)}
-                  </select>
-                </label>
-                <label>
-                  <span className="v2-label">קטגוריה</span>
-                  <select className="v2-search" style={{ width: "100%" }} value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}>
-                    {columns.map((item) => <option key={item}>{item}</option>)}
-                  </select>
-                </label>
-                <label>
-                  <span className="v2-label">סטטוס</span>
-                  <select className="v2-search" style={{ width: "100%" }} value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })}>
-                    {statusOptions(editingTask).map((item) => <option key={item}>{item}</option>)}
-                  </select>
-                </label>
-                <label>
-                  <span className="v2-label">תאריך</span>
-                  <input className="v2-search" type="date" style={{ width: "100%" }} value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} />
-                </label>
-                <label>
-                  <span className="v2-label">שעה</span>
-                  <input className="v2-search" type="time" style={{ width: "100%" }} value={form.time} onChange={(e) => setForm({ ...form, time: e.target.value })} />
-                </label>
-                <label className="span-2">
-                  <span className="v2-label">קישור</span>
-                  <input className="v2-search" style={{ width: "100%", minWidth: 0 }} value={form.link} onChange={(e) => setForm({ ...form, link: e.target.value })} />
-                </label>
-              </div>
-              {editingTask && (
-                <label className="v2-toggle mb-3">
-                  <input type="checkbox" checked={!!editingTask.done} onChange={(e) => toggleDone(editingTask, e)} />
-                  בוצע
-                </label>
-              )}
-              {editingTask && <TaskLinks task={editingTask} hideWhatsApp />}
-              {editingTask && currentUser && (
-                <div className="mb-3">
-                  <TaskTabs taskId={editingTask.id} currentUser={currentUser} />
-                </div>
-              )}
-              <div className="v2-row">
-                <button className="v2-btn v2-btn-primary" type="submit">שמירה</button>
-                <button className="v2-btn" type="button" onClick={closeForm}>ביטול</button>
-              </div>
-            </form>
-            {editingTask && (
-              <div className="v2-sec">
-                <h3>תגובות</h3>
-                {(editingTask.replies || []).map((reply, index) => (
-                  <div key={index} className="mb-2 rounded-lg border border-[var(--v2-line)] p-2 text-sm">
-                    <div className="text-[var(--v2-muted)]">{reply.userAlias} · {relativeTime(reply.timestamp)}</div>
-                    <div>{reply.text}</div>
-                  </div>
-                ))}
-                <textarea
-                  className="v2-textarea"
-                  value={replyText}
-                  onChange={(e) => setReplyText(e.target.value)}
-                  placeholder="כתוב תגובה…"
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" && !e.shiftKey) {
-                      e.preventDefault();
-                      addReply();
-                    }
-                  }}
-                />
-                <div className="v2-row mt-2">
-                  <button className="v2-btn v2-btn-sm" type="button" onClick={addReply}>שלח תגובה</button>
-                  {!editingTask.done && (
-                    <button className="v2-btn v2-btn-sm" type="button" onClick={() => nudge(editingTask)}>תזכורת</button>
                   )}
                 </div>
               </div>
-            )}
+              <button
+                type="button"
+                className="v2-btn v2-btn-sm v2-btn-wa shrink-0"
+                onClick={() => setChatHistoryTask(editingTask)}
+              >
+                <FaWhatsapp className="h-3.5 w-3.5" />
+                <span>היסטוריית צ׳אט</span>
+              </button>
+            </div>
+          )}
+          <div className="v2-fields">
+            <label className="span-2">
+              <span className="v2-label">כותרת</span>
+              <input className="v2-search w-full min-w-0" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} required />
+            </label>
+            <label className="span-2">
+              <span className="v2-label">פירוט</span>
+              <textarea className="v2-textarea" value={form.subtitle} onChange={(e) => setForm({ ...form, subtitle: e.target.value })} />
+            </label>
+            <label>
+              <span className="v2-label">עדיפות</span>
+              <select className="v2-select w-full" value={form.priority} onChange={(e) => setForm({ ...form, priority: e.target.value })}>
+                {TASK_PRIORITIES.map((item) => <option key={item}>{item}</option>)}
+              </select>
+            </label>
+            <label>
+              <span className="v2-label">מחלקה</span>
+              <select className="v2-select w-full" value={form.department} onChange={(e) => setForm({ ...form, department: e.target.value })}>
+                {columns.map((item) => <option key={item}>{item}</option>)}
+              </select>
+            </label>
+            <label>
+              <span className="v2-label">קטגוריה</span>
+              <select className="v2-select w-full" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}>
+                {columns.map((item) => <option key={item}>{item}</option>)}
+              </select>
+            </label>
+            <label>
+              <span className="v2-label">סטטוס</span>
+              <select className="v2-select w-full" value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })}>
+                {statusOptions(editingTask).map((item) => <option key={item}>{item}</option>)}
+              </select>
+            </label>
+            <label>
+              <span className="v2-label">תאריך</span>
+              <input className="v2-search w-full min-w-0" type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} />
+            </label>
+            <label>
+              <span className="v2-label">שעה</span>
+              <input className="v2-search w-full min-w-0" type="time" value={form.time} onChange={(e) => setForm({ ...form, time: e.target.value })} />
+            </label>
+            <label className="span-2">
+              <span className="v2-label">קישור</span>
+              <input className="v2-search w-full min-w-0" dir="ltr" value={form.link} onChange={(e) => setForm({ ...form, link: e.target.value })} />
+            </label>
           </div>
-        </div>
-      )}
-
-      {clearConfirm && (
-        <div className="v2-modal" onClick={() => setClearConfirm(false)}>
-          <div className="v2-card max-w-md p-4" onClick={(e) => e.stopPropagation()}>
-            <h2 className="v2-h1">להעביר לארכיון?</h2>
-            <p className="v2-sub">המשימות שבוצעו שלך יועברו לארכיון וימחקו מהלוח.</p>
-            <div className="v2-row">
-              <button className="v2-btn v2-btn-primary" type="button" onClick={clearDone}>אישור</button>
-              <button className="v2-btn" type="button" onClick={() => setClearConfirm(false)}>ביטול</button>
+          {editingTask && (
+            <label className="v2-toggle mb-3">
+              <input type="checkbox" checked={!!editingTask.done} onChange={(e) => toggleDone(editingTask, e)} />
+              בוצע
+            </label>
+          )}
+          {editingTask && <TaskLinks task={editingTask} hideWhatsApp />}
+          {editingTask && currentUser && (
+            <div className="mb-3">
+              <TaskTabs taskId={editingTask.id} currentUser={currentUser} />
+            </div>
+          )}
+        </form>
+        {editingTask && (
+          <div className="v2-sec">
+            <h3>תגובות</h3>
+            {(editingTask.replies || []).map((reply, index) => (
+              <div key={index} className="mb-2 rounded-lg border border-[var(--v2-line)] p-2 text-sm">
+                <div className="text-[var(--v2-muted)]">{reply.userAlias} · {relativeTime(reply.timestamp)}</div>
+                <div className="break-words [overflow-wrap:anywhere]">{reply.text}</div>
+              </div>
+            ))}
+            <textarea
+              className="v2-textarea"
+              value={replyText}
+              onChange={(e) => setReplyText(e.target.value)}
+              placeholder="כתוב תגובה…"
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.shiftKey) {
+                  e.preventDefault();
+                  addReply();
+                }
+              }}
+            />
+            <div className="v2-row mt-2">
+              <button className="v2-btn v2-btn-sm" type="button" onClick={addReply}>שלח תגובה</button>
+              {!editingTask.done && (
+                <button className="v2-btn v2-btn-sm" type="button" onClick={() => nudge(editingTask)}>תזכורת</button>
+              )}
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </ModalFrame>
 
-      {showHistory && (
-        <div className="v2-modal" onClick={() => setShowHistory(false)}>
-          <div className="v2-card max-w-lg max-h-[80vh] overflow-hidden p-4" onClick={(e) => e.stopPropagation()}>
-            <h2 className="v2-h1">היסטוריית משימות שבוצעו</h2>
-            <div className="v2-history">
-              {archivedTasks.length === 0 && <p className="v2-sub">אין משימות בהיסטוריה.</p>}
-              {[...archivedTasks]
-                .sort((a, b) => (toDate(b.completedAt)?.getTime() || 0) - (toDate(a.completedAt)?.getTime() || 0))
-                .map((task) => {
-                  const createdAt = toDate(task.createdAt);
-                  const completedAt = toDate(task.completedAt);
-                  const duration = createdAt && completedAt ? formatDuration(completedAt.getTime() - createdAt.getTime()) : "";
-                  const latestReply = Array.isArray(task.replies) && task.replies.length
-                    ? task.replies.reduce((latest, curr) => {
-                      const currTime = toDate(curr.timestamp)?.getTime() || 0;
-                      const latestTime = toDate(latest?.timestamp)?.getTime() || 0;
-                      return currTime > latestTime ? curr : latest;
-                    }, null)
-                    : null;
-                  return (
-                    <div key={task.id} className="mb-2 rounded-lg border border-[var(--v2-line)] p-3 text-sm">
-                      <div className="font-semibold">{task.title}{task.subtitle ? ` — ${task.subtitle}` : ""}</div>
-                      {latestReply?.text && <div className="mt-1 text-[var(--v2-accent)]">{latestReply.text}</div>}
-                      <div className="mt-1 text-[var(--v2-muted)]">
-                        בוצע על ידי {task.completedByAlias || task.completedBy || "לא ידוע"}
-                        {completedAt ? ` בתאריך ${formatDateTime(completedAt)}` : ""}
-                        {duration ? ` · משך: ${duration}` : ""}
-                      </div>
-                      {(task.conversationId || role === "admin") && (
-                        <div className="v2-row mt-2">
-                          {task.conversationId && (
-                            <button
-                              className="v2-btn v2-btn-sm v2-btn-wa"
-                              type="button"
-                              onClick={() => setChatHistoryTask(task)}
-                            >
-                              <FaWhatsapp className="h-3.5 w-3.5" />
-                              <span>היסטוריית צ׳אט</span>
-                            </button>
-                          )}
-                          {role === "admin" && (
-                            <button className="v2-btn v2-btn-sm" type="button" onClick={() => restoreTask(task)}>
-                              שחזר משימה
-                            </button>
-                          )}
-                        </div>
+      <ModalFrame
+        open={clearConfirm}
+        onClose={() => setClearConfirm(false)}
+        size="sm"
+        centered
+        title="להעביר לארכיון?"
+        footer={
+          <>
+            <button className="v2-btn v2-btn-primary flex-1 sm:flex-initial" type="button" onClick={clearDone}>
+              אישור
+            </button>
+            <button className="v2-btn" type="button" onClick={() => setClearConfirm(false)}>
+              ביטול
+            </button>
+          </>
+        }
+      >
+        <p className="text-sm text-[var(--v2-muted)]">
+          המשימות שבוצעו שלך יועברו לארכיון וימחקו מהלוח.
+        </p>
+      </ModalFrame>
+
+      <ModalFrame
+        open={showHistory}
+        onClose={() => setShowHistory(false)}
+        size="md"
+        title="היסטוריית משימות שבוצעו"
+        footer={
+          <button className="v2-btn" type="button" onClick={() => setShowHistory(false)}>
+            סגור
+          </button>
+        }
+      >
+        <div>
+          {archivedTasks.length === 0 && <p className="v2-sub">אין משימות בהיסטוריה.</p>}
+          {[...archivedTasks]
+            .sort((a, b) => (toDate(b.completedAt)?.getTime() || 0) - (toDate(a.completedAt)?.getTime() || 0))
+            .map((task) => {
+              const createdAt = toDate(task.createdAt);
+              const completedAt = toDate(task.completedAt);
+              const duration = createdAt && completedAt ? formatDuration(completedAt.getTime() - createdAt.getTime()) : "";
+              const latestReply = Array.isArray(task.replies) && task.replies.length
+                ? task.replies.reduce((latest, curr) => {
+                  const currTime = toDate(curr.timestamp)?.getTime() || 0;
+                  const latestTime = toDate(latest?.timestamp)?.getTime() || 0;
+                  return currTime > latestTime ? curr : latest;
+                }, null)
+                : null;
+              return (
+                <div key={task.id} className="mb-2 rounded-lg border border-[var(--v2-line)] p-3 text-sm">
+                  <div className="break-words font-semibold [overflow-wrap:anywhere]">{task.title}{task.subtitle ? ` — ${task.subtitle}` : ""}</div>
+                  {latestReply?.text && <div className="mt-1 break-words text-[var(--v2-accent)] [overflow-wrap:anywhere]">{latestReply.text}</div>}
+                  <div className="mt-1 text-[var(--v2-muted)]">
+                    בוצע על ידי {task.completedByAlias || task.completedBy || "לא ידוע"}
+                    {completedAt ? ` בתאריך ${formatDateTime(completedAt)}` : ""}
+                    {duration ? ` · משך: ${duration}` : ""}
+                  </div>
+                  {(task.conversationId || role === "admin") && (
+                    <div className="v2-row mt-2">
+                      {task.conversationId && (
+                        <button
+                          className="v2-btn v2-btn-sm v2-btn-wa"
+                          type="button"
+                          onClick={() => setChatHistoryTask(task)}
+                        >
+                          <FaWhatsapp className="h-3.5 w-3.5" />
+                          <span>היסטוריית צ׳אט</span>
+                        </button>
+                      )}
+                      {role === "admin" && (
+                        <button className="v2-btn v2-btn-sm" type="button" onClick={() => restoreTask(task)}>
+                          שחזר משימה
+                        </button>
                       )}
                     </div>
-                  );
-                })}
-            </div>
-            <div className="v2-row">
-              <button className="v2-btn" type="button" onClick={() => setShowHistory(false)}>סגור</button>
-            </div>
-          </div>
+                  )}
+                </div>
+              );
+            })}
         </div>
-      )}
+      </ModalFrame>
 
       <WhatsAppChatHistoryDialog
         open={Boolean(chatHistoryTask?.conversationId)}

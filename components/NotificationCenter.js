@@ -4,7 +4,7 @@ import React, { useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Settings } from 'lucide-react';
+import { Settings, X } from 'lucide-react';
 import { useNotifications } from '@/app/context/NotificationContext';
 import { getSafeNotificationHref } from '@/lib/notifications';
 import NotificationSettings from './NotificationSettings';
@@ -81,36 +81,48 @@ export default function NotificationCenter({ isOpen, onClose }) {
   return (
     <>
       <Dialog open={isOpen} onOpenChange={onClose}>
-        <DialogContent className="max-w-md bg-white p-0">
-          <DialogHeader className="flex flex-row items-center justify-between p-6 pb-4">
-            <DialogTitle>מרכז ההתראות</DialogTitle>
-            <div className="flex items-center gap-2">
-              {notifications.length > 0 &&
+        <DialogContent className="max-w-md overflow-hidden bg-white p-0 gap-0" dir="rtl">
+          <DialogHeader className="flex shrink-0 flex-row items-center justify-between gap-2 border-b px-4 py-3.5 sm:px-5">
+            <DialogTitle className="truncate">מרכז ההתראות</DialogTitle>
+            <div className="flex shrink-0 items-center gap-1.5">
+              {notifications.length > 0 && (
                 <Button
                   variant="outline"
                   size="sm"
                   onClick={deleteAllNotifications}
-                  className="text-xs"
+                  className="h-8 text-xs"
                 >
                   נקה הכל
                 </Button>
-              }
+              )}
               <Button
                 variant="ghost"
                 size="icon"
+                className="h-8 w-8"
+                aria-label="הגדרות התראות"
                 onClick={() => setIsSettingsOpen(true)}
                 disabled={!settings}
               >
-                <Settings className="h-5 w-5" />
+                <Settings className="h-4 w-4" />
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8"
+                aria-label="סגירה"
+                onClick={() => onClose?.()}
+              >
+                <X className="h-4 w-4" />
               </Button>
             </div>
           </DialogHeader>
-          <div className="flex border-b px-4">
+          <div className="flex shrink-0 overflow-x-auto border-b px-2">
             {TABS.map(tab => (
               <button
                 key={tab.id}
+                type="button"
                 onClick={() => setActiveTab(tab.id)}
-                className={`px-3 py-2 text-sm font-medium focus:outline-none ${
+                className={`shrink-0 whitespace-nowrap px-3 py-2.5 text-sm font-medium focus:outline-none ${
                   activeTab === tab.id
                     ? 'border-b-2 border-blue-500 text-blue-600'
                     : 'text-gray-500 hover:text-gray-700'
@@ -120,7 +132,7 @@ export default function NotificationCenter({ isOpen, onClose }) {
               </button>
             ))}
           </div>
-          <div className="max-h-[60vh] overflow-y-auto space-y-2 p-4">
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain space-y-2 p-3 sm:p-4">
             {filteredAndSortedNotifications.length > 0 ? (
               filteredAndSortedNotifications.map(n => (
                 <NotificationItem key={n.id} notification={n} onActivate={handleActivate} onDelete={deleteNotification} />

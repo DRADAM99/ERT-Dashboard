@@ -13,6 +13,7 @@ import { notifyUsersInDepartment } from "@/lib/notifications";
 import { exportEmergencyDataToCSV, sanitizeEventFilename } from "@/lib/emergencyActions";
 import { DEFAULT_TASK_CATEGORIES, getFieldValue, residentName, residentStatus } from "@/lib/residents";
 import { departmentChipClass, eventStatusDotClass, formatDateTime, formatTime, toDate } from "@/components/v2/format";
+import ModalFrame from "@/components/v2/ModalFrame";
 import RecordOverlay from "@/components/v2/RecordOverlay";
 
 const EVENT_STATUSES = ["מחכה", "בטיפול", "טופל"];
@@ -717,24 +718,28 @@ export default function EventLogWorkspace({ openEventId }) {
 
       <RecordOverlay open={!!liveSelected} onClose={closeOverlay}>
         {liveSelected && (
-          <div className="p-4" dir="rtl">
-            <div className="v2-row mb-3">
-              <button className="v2-btn v2-btn-sm" type="button" onClick={closeOverlay}>סגירה</button>
-              {!editing && (
-                <button className="v2-btn v2-btn-sm" type="button" onClick={startEdit}>עריכה</button>
-              )}
+          <div className="flex h-full min-h-0 flex-col overflow-hidden bg-white" dir="rtl">
+            <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[var(--v2-line,#d2e4ea)] bg-white px-4 py-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <button className="v2-btn v2-btn-sm" type="button" onClick={closeOverlay}>סגירה</button>
+                {!editing && (
+                  <button className="v2-btn v2-btn-sm" type="button" onClick={startEdit}>עריכה</button>
+                )}
+              </div>
+              <span className="truncate text-xs font-semibold text-[var(--v2-muted,#5f7384)]">פרטי אירוע</span>
             </div>
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 pb-[max(20px,env(safe-area-inset-bottom,0px))]">
             {editing ? (
               <form onSubmit={saveEdit}>
                 <h2 className="v2-h1">עריכת אירוע</h2>
                 <div className="v2-fields">
                   <label>
                     <span className="v2-label">מדווח</span>
-                    <input className="v2-search" style={{ width: "100%", minWidth: 0 }} value={editForm.reporter} onChange={(e) => setEditForm({ ...editForm, reporter: e.target.value })} />
+                    <input className="v2-search w-full min-w-0" value={editForm.reporter} onChange={(e) => setEditForm({ ...editForm, reporter: e.target.value })} />
                   </label>
                   <label>
                     <span className="v2-label">נמען</span>
-                    <input className="v2-search" style={{ width: "100%", minWidth: 0 }} value={editForm.recipient} onChange={(e) => setEditForm({ ...editForm, recipient: e.target.value })} />
+                    <input className="v2-search w-full min-w-0" value={editForm.recipient} onChange={(e) => setEditForm({ ...editForm, recipient: e.target.value })} />
                   </label>
                   <label className="span-2">
                     <span className="v2-label">תיאור</span>
@@ -742,20 +747,20 @@ export default function EventLogWorkspace({ openEventId }) {
                   </label>
                   <label>
                     <span className="v2-label">מחלקה</span>
-                    <select className="v2-select" value={editForm.department} onChange={(e) => setEditForm({ ...editForm, department: e.target.value })}>
+                    <select className="v2-select w-full" value={editForm.department} onChange={(e) => setEditForm({ ...editForm, department: e.target.value })}>
                       <option value="">ללא</option>
                       {categories.map((item) => <option key={item} value={item}>{item}</option>)}
                     </select>
                   </label>
                   <label>
                     <span className="v2-label">סטטוס</span>
-                    <select className="v2-select" value={editForm.status} onChange={(e) => setEditForm({ ...editForm, status: e.target.value })}>
+                    <select className="v2-select w-full" value={editForm.status} onChange={(e) => setEditForm({ ...editForm, status: e.target.value })}>
                       {EVENT_STATUSES.map((item) => <option key={item} value={item}>{item}</option>)}
                     </select>
                   </label>
                   <label className="span-2">
                     <span className="v2-label">קישור</span>
-                    <input className="v2-search" style={{ width: "100%", minWidth: 0 }} value={editForm.link} onChange={(e) => setEditForm({ ...editForm, link: e.target.value })} />
+                    <input className="v2-search w-full min-w-0" dir="ltr" value={editForm.link} onChange={(e) => setEditForm({ ...editForm, link: e.target.value })} />
                   </label>
                   {renderResidentPicker(editForm.residentId, (residentId) => setEditForm({ ...editForm, residentId }))}
                 </div>
@@ -766,7 +771,7 @@ export default function EventLogWorkspace({ openEventId }) {
               </form>
             ) : (
               <>
-                <h2 className="v2-h1">{liveSelected.description || "אירוע"}</h2>
+                <h2 className="v2-h1 break-words [overflow-wrap:anywhere]">{liveSelected.description || "אירוע"}</h2>
                 <p className="v2-sub">
                   {formatDateTime(liveSelected.createdAt)} · {liveSelected.reporter || "—"}
                   {liveSelected.priority ? ` · עדיפות: ${liveSelected.priority}` : ""}
@@ -776,7 +781,7 @@ export default function EventLogWorkspace({ openEventId }) {
                   <label>
                     <span className="v2-label">סטטוס</span>
                     <select
-                      className="v2-select"
+                      className="v2-select w-full"
                       value={liveSelected.status || "מחכה"}
                       onChange={(e) => changeStatus(liveSelected.id, e.target.value)}
                     >
@@ -785,15 +790,15 @@ export default function EventLogWorkspace({ openEventId }) {
                   </label>
                   <label>
                     <span className="v2-label">מחלקה</span>
-                    <div className="v2-search">{liveSelected.department || "—"}</div>
+                    <div className="v2-search break-words [overflow-wrap:anywhere]">{liveSelected.department || "—"}</div>
                   </label>
                   <label>
                     <span className="v2-label">נמען</span>
-                    <div className="v2-search">{liveSelected.recipient || "—"}</div>
+                    <div className="v2-search break-words [overflow-wrap:anywhere]">{liveSelected.recipient || "—"}</div>
                   </label>
                   <label>
                     <span className="v2-label">מדווח</span>
-                    <div className="v2-search">{liveSelected.reporter || "—"}</div>
+                    <div className="v2-search break-words [overflow-wrap:anywhere]">{liveSelected.reporter || "—"}</div>
                   </label>
                 </div>
                 <div className="v2-row mb-2">
@@ -820,7 +825,7 @@ export default function EventLogWorkspace({ openEventId }) {
               {(liveSelected.history || []).map((entry, index) => (
                 <div key={`${entry.timestamp || index}-${index}`} className="v2-ev">
                   <div className="t">{formatDateTime(entry.timestamp)}</div>
-                  <div className="b">
+                  <div className="b break-words [overflow-wrap:anywhere]">
                     {entry.text}
                     {entry.userAlias && <div className="meta" style={{ color: "var(--v2-muted)", fontSize: 11, marginTop: 4 }}>{entry.userAlias}</div>}
                   </div>
@@ -849,19 +854,19 @@ export default function EventLogWorkspace({ openEventId }) {
               <div className="v2-fields">
                 <label>
                   <span className="v2-label">מחלקה</span>
-                  <select className="v2-select" value={taskDept} onChange={(e) => setTaskDept(e.target.value)}>
+                  <select className="v2-select w-full" value={taskDept} onChange={(e) => setTaskDept(e.target.value)}>
                     {categories.map((item) => <option key={item} value={item}>{item}</option>)}
                   </select>
                 </label>
                 <label>
                   <span className="v2-label">עדיפות</span>
-                  <select className="v2-select" value={taskPriority} onChange={(e) => setTaskPriority(e.target.value)}>
+                  <select className="v2-select w-full" value={taskPriority} onChange={(e) => setTaskPriority(e.target.value)}>
                     {TASK_PRIORITIES.map((item) => <option key={item} value={item}>{item}</option>)}
                   </select>
                 </label>
                 <label>
                   <span className="v2-label">סטטוס</span>
-                  <select className="v2-select" value={taskStatus} onChange={(e) => setTaskStatus(e.target.value)}>
+                  <select className="v2-select w-full" value={taskStatus} onChange={(e) => setTaskStatus(e.target.value)}>
                     {EVENT_STATUSES.map((item) => <option key={item} value={item}>{item}</option>)}
                   </select>
                 </label>
@@ -870,53 +875,63 @@ export default function EventLogWorkspace({ openEventId }) {
                 שלח משימה
               </button>
             </div>
+            </div>
           </div>
         )}
       </RecordOverlay>
 
-      {adding && (
-        <div className="v2-modal" onClick={() => setAdding(false)}>
-          <form className="v2-card max-h-[90vh] max-w-lg overflow-auto p-4" onClick={(e) => e.stopPropagation()} onSubmit={saveEvent} dir="rtl">
-            <h2 className="v2-h1">אירוע חדש</h2>
-            <div className="v2-fields">
-              <label>
-                <span className="v2-label">מדווח</span>
-                <input className="v2-search" style={{ width: "100%", minWidth: 0 }} value={form.reporter} onChange={(e) => setForm({ ...form, reporter: e.target.value })} />
-              </label>
-              <label>
-                <span className="v2-label">נמען</span>
-                <input className="v2-search" style={{ width: "100%", minWidth: 0 }} value={form.recipient} onChange={(e) => setForm({ ...form, recipient: e.target.value })} />
-              </label>
-              <label className="span-2">
-                <span className="v2-label">תיאור</span>
-                <textarea className="v2-textarea" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} required />
-              </label>
-              <label>
-                <span className="v2-label">מחלקה</span>
-                <select className="v2-select" value={form.department} onChange={(e) => setForm({ ...form, department: e.target.value })}>
-                  <option value="">ללא</option>
-                  {categories.map((item) => <option key={item} value={item}>{item}</option>)}
-                </select>
-              </label>
-              <label>
-                <span className="v2-label">סטטוס</span>
-                <select className="v2-select" value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })}>
-                  {EVENT_STATUSES.map((item) => <option key={item} value={item}>{item}</option>)}
-                </select>
-              </label>
-              <label className="span-2">
-                <span className="v2-label">קישור</span>
-                <input className="v2-search" style={{ width: "100%", minWidth: 0 }} value={form.link} onChange={(e) => setForm({ ...form, link: e.target.value })} />
-              </label>
-              {renderResidentPicker(form.residentId, (residentId) => setForm({ ...form, residentId }))}
-            </div>
-            <div className="v2-row">
-              <button className="v2-btn v2-btn-primary" type="submit" disabled={saving}>שמירה</button>
-              <button className="v2-btn" type="button" onClick={() => setAdding(false)}>ביטול</button>
-            </div>
-          </form>
+      <ModalFrame
+        open={adding}
+        onClose={() => setAdding(false)}
+        as="form"
+        onSubmit={saveEvent}
+        size="md"
+        busy={saving}
+        title="אירוע חדש"
+        footer={
+          <>
+            <button className="v2-btn v2-btn-primary flex-1 sm:flex-initial" type="submit" disabled={saving}>
+              {saving ? "שומר…" : "שמירה"}
+            </button>
+            <button className="v2-btn" type="button" disabled={saving} onClick={() => setAdding(false)}>
+              ביטול
+            </button>
+          </>
+        }
+      >
+        <div className="v2-fields">
+          <label>
+            <span className="v2-label">מדווח</span>
+            <input className="v2-search w-full min-w-0" value={form.reporter} onChange={(e) => setForm({ ...form, reporter: e.target.value })} />
+          </label>
+          <label>
+            <span className="v2-label">נמען</span>
+            <input className="v2-search w-full min-w-0" value={form.recipient} onChange={(e) => setForm({ ...form, recipient: e.target.value })} />
+          </label>
+          <label className="span-2">
+            <span className="v2-label">תיאור</span>
+            <textarea className="v2-textarea" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} required />
+          </label>
+          <label>
+            <span className="v2-label">מחלקה</span>
+            <select className="v2-select w-full" value={form.department} onChange={(e) => setForm({ ...form, department: e.target.value })}>
+              <option value="">ללא</option>
+              {categories.map((item) => <option key={item} value={item}>{item}</option>)}
+            </select>
+          </label>
+          <label>
+            <span className="v2-label">סטטוס</span>
+            <select className="v2-select w-full" value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })}>
+              {EVENT_STATUSES.map((item) => <option key={item} value={item}>{item}</option>)}
+            </select>
+          </label>
+          <label className="span-2">
+            <span className="v2-label">קישור</span>
+            <input className="v2-search w-full min-w-0" dir="ltr" value={form.link} onChange={(e) => setForm({ ...form, link: e.target.value })} />
+          </label>
+          {renderResidentPicker(form.residentId, (residentId) => setForm({ ...form, residentId }))}
         </div>
-      )}
+      </ModalFrame>
     </div>
   );
 }

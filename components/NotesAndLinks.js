@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { db, auth } from "../firebase";
 import {
   collection,
@@ -52,6 +53,16 @@ export default function NotesAndLinks({ section }) {
     });
     return () => unsubscribe();
   }, []);
+
+  // Close on Escape key
+  useEffect(() => {
+    if (!modalOpen) return undefined;
+    const onKeyDown = (e) => {
+      if (e.key === "Escape") setModalOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [modalOpen]);
 
   // Close the custom dropdown when clicking outside
   useEffect(() => {
@@ -300,29 +311,34 @@ export default function NotesAndLinks({ section }) {
           📝+
         </button>
 
-        {modalOpen && (
+        {modalOpen && typeof document !== "undefined" && createPortal(
           <>
             <div
-              className="fixed inset-0 bg-black/20 z-[90]"
+              className="fixed inset-0 bg-black/30 z-[95]"
               onClick={() => setModalOpen(false)}
             />
             <div
-              className="fixed top-0 left-0 h-full w-72 bg-white shadow-2xl p-6 border-r z-[100] flex flex-col animate-in slide-in-from-left duration-300"
+              className="fixed top-0 left-0 z-[100] flex h-[100dvh] w-[min(20rem,100vw)] max-w-full flex-col overflow-hidden border-r bg-white shadow-2xl animate-in slide-in-from-left duration-300 sm:w-72"
               style={{ direction: "rtl" }}
+              role="dialog"
+              aria-modal="true"
+              aria-label="הוספת פתק חדש"
             >
-              <div className="flex justify-between items-center mb-6">
+              <div className="flex shrink-0 items-center justify-between border-b px-5 pb-3.5 pt-[max(14px,env(safe-area-inset-top,0px))]">
                 <h3 className="font-bold text-lg text-yellow-700 text-right">
                   הוספת פתק חדש
                 </h3>
                 <button
+                  type="button"
                   onClick={() => setModalOpen(false)}
-                  className="text-gray-400 hover:text-gray-600"
+                  aria-label="סגירה"
+                  className="grid h-9 w-9 place-items-center rounded-lg text-gray-500 hover:bg-gray-100 hover:text-gray-700"
                 >
                   <X size={20} />
                 </button>
               </div>
 
-              <div className="space-y-4">
+              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-5 space-y-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1 text-right">
                     עבור:
@@ -333,9 +349,9 @@ export default function NotesAndLinks({ section }) {
                     <button
                       type="button"
                       onClick={() => setDropdownOpen((v) => !v)}
-                      className="w-full text-sm border p-2 rounded bg-gray-50 flex justify-between items-center gap-2"
+                      className="w-full text-base sm:text-sm border p-2.5 sm:p-2 rounded bg-gray-50 flex justify-between items-center gap-2"
                     >
-                      <span className="flex-1 text-right">
+                      <span className="flex-1 truncate text-right">
                         {getTargetLabel(targetUser, allUsers)}
                       </span>
                       <span className="text-gray-400 text-xs flex-shrink-0">
@@ -344,7 +360,7 @@ export default function NotesAndLinks({ section }) {
                     </button>
 
                     {dropdownOpen && (
-                      <div className="absolute top-full right-0 left-0 mt-1 bg-white border rounded shadow-lg z-[200] max-h-64 overflow-y-auto text-sm">
+                      <div className="absolute top-full right-0 left-0 mt-1 bg-white border rounded shadow-lg z-[200] max-h-60 overflow-y-auto overscroll-contain text-sm">
                         {/* Everyone */}
                         <div
                           onClick={() => {
@@ -464,28 +480,29 @@ export default function NotesAndLinks({ section }) {
                     value={newNote}
                     onChange={(e) => setNewNote(e.target.value)}
                     placeholder="מה ברצונך להוסיף?"
-                    className="w-full p-2 text-sm border rounded bg-gray-50 min-h-[120px] text-right"
+                    className="w-full p-2.5 text-base sm:text-sm border rounded bg-gray-50 min-h-[120px] text-right"
                   />
                 </div>
+              </div>
 
-                <div className="flex gap-3 pt-4">
-                  <Button
-                    onClick={addNote}
-                    className="flex-1 bg-yellow-600 hover:bg-yellow-700 text-white font-bold"
-                  >
-                    הוסף פתק
-                  </Button>
-                  <Button
-                    variant="outline"
-                    onClick={() => setModalOpen(false)}
-                    className="flex-1"
-                  >
-                    ביטול
-                  </Button>
-                </div>
+              <div className="flex shrink-0 gap-3 border-t bg-white px-5 pt-3 pb-[max(14px,env(safe-area-inset-bottom,0px))]">
+                <Button
+                  onClick={addNote}
+                  className="flex-1 bg-yellow-600 hover:bg-yellow-700 text-white font-bold"
+                >
+                  הוסף פתק
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={() => setModalOpen(false)}
+                  className="flex-1"
+                >
+                  ביטול
+                </Button>
               </div>
             </div>
-          </>
+          </>,
+          document.body
         )}
       </div>
     );
@@ -521,29 +538,34 @@ export default function NotesAndLinks({ section }) {
           📎+
         </button>
 
-        {modalOpen && (
+        {modalOpen && typeof document !== "undefined" && createPortal(
           <>
             <div
-              className="fixed inset-0 bg-black/20 z-[90]"
+              className="fixed inset-0 bg-black/30 z-[95]"
               onClick={() => setModalOpen(false)}
             />
             <div
-              className="fixed top-0 right-0 h-full w-72 bg-white shadow-2xl p-6 border-l z-[100] flex flex-col animate-in slide-in-from-right duration-300"
+              className="fixed top-0 right-0 z-[100] flex h-[100dvh] w-[min(20rem,100vw)] max-w-full flex-col overflow-hidden border-l bg-white shadow-2xl animate-in slide-in-from-right duration-300 sm:w-72"
               style={{ direction: "rtl" }}
+              role="dialog"
+              aria-modal="true"
+              aria-label="הוספת קישור חדש"
             >
-              <div className="flex justify-between items-center mb-6">
+              <div className="flex shrink-0 items-center justify-between border-b px-5 pb-3.5 pt-[max(14px,env(safe-area-inset-top,0px))]">
                 <h3 className="font-bold text-lg text-green-700 text-right">
                   הוספת קישור חדש
                 </h3>
                 <button
+                  type="button"
                   onClick={() => setModalOpen(false)}
-                  className="text-gray-400 hover:text-gray-600"
+                  aria-label="סגירה"
+                  className="grid h-9 w-9 place-items-center rounded-lg text-gray-500 hover:bg-gray-100 hover:text-gray-700"
                 >
                   <X size={20} />
                 </button>
               </div>
 
-              <div className="space-y-4">
+              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-5 space-y-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1 text-right">
                     שם הקישור:
@@ -555,7 +577,7 @@ export default function NotesAndLinks({ section }) {
                       setNewLink({ ...newLink, title: e.target.value })
                     }
                     placeholder="שם (למשל: תיקיית מסמכים)"
-                    className="text-sm border p-2 rounded w-full bg-gray-50 text-right"
+                    className="text-base sm:text-sm border p-2.5 sm:p-2 rounded w-full bg-gray-50 text-right"
                   />
                 </div>
 
@@ -570,33 +592,34 @@ export default function NotesAndLinks({ section }) {
                       setNewLink({ ...newLink, url: e.target.value })
                     }
                     placeholder="https://..."
-                    className="text-sm border p-2 rounded w-full bg-gray-50 text-right"
+                    className="text-base sm:text-sm border p-2.5 sm:p-2 rounded w-full bg-gray-50 text-left"
                     style={{ direction: "ltr" }}
                   />
                 </div>
 
-                <div className="flex gap-3 pt-4">
-                  <Button
-                    onClick={addLink}
-                    className="flex-1 bg-green-600 hover:bg-green-700 text-white font-bold"
-                  >
-                    הוסף קישור
-                  </Button>
-                  <Button
-                    variant="outline"
-                    onClick={() => setModalOpen(false)}
-                    className="flex-1"
-                  >
-                    ביטול
-                  </Button>
-                </div>
-
-                <div className="text-[10px] text-gray-500 text-center pt-2">
+                <div className="text-[11px] text-gray-500 text-center pt-1">
                   ניתן לשמור עד 5 קישורים אישיים
                 </div>
               </div>
+
+              <div className="flex shrink-0 gap-3 border-t bg-white px-5 pt-3 pb-[max(14px,env(safe-area-inset-bottom,0px))]">
+                <Button
+                  onClick={addLink}
+                  className="flex-1 bg-green-600 hover:bg-green-700 text-white font-bold"
+                >
+                  הוסף קישור
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={() => setModalOpen(false)}
+                  className="flex-1"
+                >
+                  ביטול
+                </Button>
+              </div>
             </div>
-          </>
+          </>,
+          document.body
         )}
       </div>
     );

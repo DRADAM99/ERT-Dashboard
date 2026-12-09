@@ -482,6 +482,15 @@ export default function AdminPanel({
   const nowCount   = usersWithPresence.filter((u) => u.presence === "now").length;
   const todayCount = usersWithPresence.filter((u) => u.presence === "today").length;
 
+  useEffect(() => {
+    if (!open) return undefined;
+    const onKeyDown = (event) => {
+      if (event.key === "Escape") handleClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [open]);
+
   if (!open) return null;
 
   return (
@@ -494,9 +503,14 @@ export default function AdminPanel({
       <div className="absolute inset-0 bg-black/30" onClick={handleClose} />
 
       {/* Panel */}
-      <div className="relative bg-white shadow-2xl rounded-l-2xl w-80 max-w-full h-full flex flex-col overflow-hidden z-10">
+      <div
+        className="relative z-10 flex h-[100dvh] w-[min(22rem,100vw)] max-w-full flex-col overflow-hidden bg-white shadow-2xl sm:w-80 sm:rounded-l-2xl"
+        role="dialog"
+        aria-modal="true"
+        aria-label="פאנל ניהול"
+      >
         {/* Header */}
-        <div className="flex items-center justify-between px-4 py-3 border-b bg-gray-50">
+        <div className="flex shrink-0 items-center justify-between border-b bg-gray-50 px-4 pb-3 pt-[max(12px,env(safe-area-inset-top,0px))]">
           {section !== SECTIONS.MAIN ? (
             <button
               className="flex items-center gap-1 text-sm text-gray-500 hover:text-gray-700"
@@ -512,7 +526,7 @@ export default function AdminPanel({
             </div>
           )}
           <button
-            className="rounded-full p-1 hover:bg-gray-200 transition-colors"
+            className="grid h-9 w-9 place-items-center rounded-full hover:bg-gray-200 transition-colors"
             onClick={handleClose}
             aria-label="סגור"
           >
@@ -521,7 +535,7 @@ export default function AdminPanel({
         </div>
 
         {/* Body */}
-        <div className="flex-1 overflow-y-auto p-4">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 pb-[max(20px,env(safe-area-inset-bottom,0px))]">
 
           {/* ── Main menu ── */}
           {section === SECTIONS.MAIN && (
@@ -612,7 +626,7 @@ export default function AdminPanel({
                   onChange={(e) => setNewUserFullName(e.target.value)}
                   placeholder="הכנס שם מלא"
                   required
-                  className="mt-1 text-sm"
+                  className="mt-1 text-base sm:text-sm"
                 />
               </div>
 
@@ -625,7 +639,7 @@ export default function AdminPanel({
                   onChange={(e) => setNewUserEmail(e.target.value)}
                   placeholder="user@example.com"
                   required
-                  className="mt-1 text-sm"
+                  className="mt-1 text-base sm:text-sm"
                 />
               </div>
 
@@ -639,7 +653,7 @@ export default function AdminPanel({
                   placeholder="לפחות 6 תווים"
                   required
                   minLength={6}
-                  className="mt-1 text-sm"
+                  className="mt-1 text-base sm:text-sm"
                 />
               </div>
 
@@ -773,7 +787,7 @@ export default function AdminPanel({
                         value={source.sheetUrl}
                         onChange={(e) => updateSourceField(mode, "sheetUrl", e.target.value)}
                         placeholder="https://docs.google.com/spreadsheets/d/..."
-                        className="mt-1 text-xs"
+                        className="mt-1 text-base sm:text-xs"
                       />
                     </div>
 
@@ -784,7 +798,7 @@ export default function AdminPanel({
                         value={source.sheetName}
                         onChange={(e) => updateSourceField(mode, "sheetName", e.target.value)}
                         placeholder="גיליון1"
-                        className="mt-1 text-xs"
+                        className="mt-1 text-base sm:text-xs"
                       />
                     </div>
 
@@ -846,7 +860,7 @@ export default function AdminPanel({
                   value={mapForm.yishuvName}
                   onChange={(e) => updateMapField("yishuvName", e.target.value)}
                   placeholder="לדוגמה: ניר עם"
-                  className="mt-1 text-sm"
+                  className="mt-1 text-base sm:text-sm"
                 />
               </div>
 
@@ -876,7 +890,7 @@ export default function AdminPanel({
                     step="any"
                     value={mapForm.lat}
                     onChange={(e) => updateMapField("lat", e.target.value === "" ? "" : Number(e.target.value))}
-                    className="mt-1 text-xs"
+                    className="mt-1 text-base sm:text-xs"
                   />
                 </div>
                 <div>
@@ -888,7 +902,7 @@ export default function AdminPanel({
                     step="any"
                     value={mapForm.lng}
                     onChange={(e) => updateMapField("lng", e.target.value === "" ? "" : Number(e.target.value))}
-                    className="mt-1 text-xs"
+                    className="mt-1 text-base sm:text-xs"
                   />
                 </div>
               </div>
