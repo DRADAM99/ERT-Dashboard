@@ -451,6 +451,7 @@ export default function ResidentsWorkspace({ view, onViewChange, openResidentId,
       toast({
         title: "סנכרון הושלם",
         description: `${result.data?.count ?? 0} תושבים עודכנו בהצלחה`,
+        variant: "success",
       });
     } catch (error) {
       toast({
@@ -552,7 +553,7 @@ export default function ResidentsWorkspace({ view, onViewChange, openResidentId,
           await notifyUsersInDepartment(department, payload);
         }
       }
-      toast({ title: "הסטטוס עודכן" });
+      toast({ title: "הסטטוס עודכן", variant: "success" });
       setEditingStatusId(null);
     } catch (error) {
       toast({ title: "שגיאה בעדכון סטטוס", description: error.message, variant: "destructive" });
@@ -662,7 +663,7 @@ export default function ResidentsWorkspace({ view, onViewChange, openResidentId,
     event?.preventDefault?.();
     if (!assignResident || !currentUser) return;
     if (!assignForm.title.trim()) {
-      toast({ title: "נא למלא כותרת משימה" });
+      toast({ title: "נא למלא כותרת משימה", variant: "warning" });
       return;
     }
     if (savingAssign) return;
@@ -705,7 +706,7 @@ export default function ResidentsWorkspace({ view, onViewChange, openResidentId,
           updatedAt: new Date(),
         });
       }
-      toast({ title: "משימה הוקצתה" });
+      toast({ title: "משימה הוקצתה", variant: "success" });
       setAssignResident(null);
     } catch (error) {
       toast({ title: "שגיאה בהקצאת משימה", description: error.message, variant: "destructive" });

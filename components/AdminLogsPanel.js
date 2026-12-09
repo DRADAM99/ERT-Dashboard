@@ -143,7 +143,7 @@ export default function AdminLogsPanel({ open, onClose }) {
     a.download = `green-eyes-logs-${new Date().toISOString().slice(0, 10)}.csv`;
     a.click();
     URL.revokeObjectURL(url);
-    toast({ title: "CSV יוצא בהצלחה", description: `${rows.length} רשומות יוצאו` });
+    toast({ title: "CSV יוצא בהצלחה", description: `${rows.length} רשומות יוצאו`, variant: "success" });
   };
 
   const handleImportFile = (e) => {
@@ -168,7 +168,7 @@ export default function AdminLogsPanel({ open, onClose }) {
             });
             count++;
           }
-          toast({ title: "ייבוא הושלם", description: `${count} רשומות יובאו` });
+          toast({ title: "ייבוא הושלם", description: `${count} רשומות יובאו`, variant: "success" });
         } catch (err) {
           toast({ title: "שגיאה בייבוא", description: err.message, variant: "destructive" });
         } finally {
@@ -192,7 +192,7 @@ export default function AdminLogsPanel({ open, onClose }) {
         snap.docs.slice(i, i + 500).forEach((d) => batch.delete(d.ref));
         await batch.commit();
       }
-      toast({ title: "כל הלוגים נמחקו", description: `${snap.docs.length} רשומות נמחקו` });
+      toast({ title: "כל הלוגים נמחקו", description: `${snap.docs.length} רשומות נמחקו`, variant: "success" });
       setConfirmDelete(false);
     } catch (err) {
       toast({ title: "שגיאה במחיקה", description: err.message, variant: "destructive" });

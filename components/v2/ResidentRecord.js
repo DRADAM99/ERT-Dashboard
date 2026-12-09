@@ -104,7 +104,7 @@ export default function ResidentRecord({ resident, onClose, variant = "pane" }) 
     const newStatus = status === "NO_STATUS" ? "" : status;
     const oldStatus = getFieldValue(resident, "סטטוס") || "";
     if (newStatus === oldStatus) {
-      toast({ title: "אין שינוי בסטטוס" });
+      toast({ title: "אין שינוי בסטטוס", variant: "info" });
       return;
     }
     setSavingStatus(true);
@@ -146,7 +146,7 @@ export default function ResidentRecord({ resident, onClose, variant = "pane" }) 
           await notifyUsersInDepartment(department, payload);
         }
       }
-      toast({ title: "הסטטוס עודכן" });
+      toast({ title: "הסטטוס עודכן", variant: "success" });
     } catch (error) {
       toast({ title: "שגיאה בעדכון סטטוס", description: error.message, variant: "destructive" });
     } finally {
@@ -196,7 +196,7 @@ export default function ResidentRecord({ resident, onClose, variant = "pane" }) 
         })
       );
       setComment("");
-      toast({ title: "ההערה נוספה" });
+      toast({ title: "ההערה נוספה", variant: "success" });
     } catch (error) {
       toast({ title: "שגיאה בהוספת הערה", description: error.message, variant: "destructive" });
     } finally {
@@ -206,7 +206,7 @@ export default function ResidentRecord({ resident, onClose, variant = "pane" }) 
 
   const assignTask = async () => {
     if (!taskTitle.trim() || !currentUser) {
-      toast({ title: "נא למלא כותרת משימה" });
+      toast({ title: "נא למלא כותרת משימה", variant: "warning" });
       return;
     }
     if (savingTask) return;
@@ -246,7 +246,7 @@ export default function ResidentRecord({ resident, onClose, variant = "pane" }) 
         });
       }
       setTaskTitle("");
-      toast({ title: "משימה הוקצתה" });
+      toast({ title: "משימה הוקצתה", variant: "success" });
     } catch (error) {
       toast({ title: "שגיאה בהקצאת משימה", description: error.message, variant: "destructive" });
     } finally {

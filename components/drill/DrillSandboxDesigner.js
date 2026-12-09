@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { AlertTriangle, CheckCircle2, Info, XCircle } from "lucide-react";
 import { displayResidentStatus, getFieldValue, residentName } from "@/lib/residents";
 import {
   DRILL_STATUS_HELP,
@@ -32,6 +33,49 @@ const PAUSE_REASON = {
 
 const SAFETY_PAUSE = new Set(["emergency-live", "green-eyes-in-progress"]);
 
+const INLINE_BANNER_STYLES = {
+  success: {
+    Icon: CheckCircle2,
+    wrap: "border-emerald-500 bg-emerald-50 text-emerald-950",
+    iconWrap: "bg-emerald-100 text-emerald-700 ring-1 ring-emerald-500/25",
+  },
+  warning: {
+    Icon: AlertTriangle,
+    wrap: "border-amber-500 bg-amber-50 text-amber-950",
+    iconWrap: "bg-amber-100 text-amber-700 ring-1 ring-amber-500/25",
+  },
+  error: {
+    Icon: XCircle,
+    wrap: "border-red-500 bg-red-50 text-red-950",
+    iconWrap: "bg-red-100 text-red-700 ring-1 ring-red-500/25",
+  },
+  info: {
+    Icon: Info,
+    wrap: "border-sky-500 bg-sky-50 text-slate-900",
+    iconWrap: "bg-sky-100 text-sky-700 ring-1 ring-sky-500/25",
+  },
+};
+
+function InlineStatusBanner({ message, variant = "info" }) {
+  if (!message) return null;
+  const style = INLINE_BANNER_STYLES[variant] || INLINE_BANNER_STYLES.info;
+  const Icon = style.Icon;
+  return (
+    <div
+      role={variant === "error" || variant === "warning" ? "alert" : "status"}
+      className={`ert-inline-banner flex items-start gap-3 rounded-xl border-2 px-4 py-3 text-sm font-medium ${style.wrap}`}
+    >
+      <span
+        aria-hidden="true"
+        className={`mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-lg ${style.iconWrap}`}
+      >
+        <Icon className="h-4 w-4" strokeWidth={2.25} />
+      </span>
+      <span className="min-w-0 flex-1 leading-relaxed break-words">{message}</span>
+    </div>
+  );
+}
+
 export default function DrillSandboxDesigner({
   residents = [],
   scenarios = [],
@@ -41,6 +85,7 @@ export default function DrillSandboxDesigner({
   busy = false,
   listenError = "",
   notice = "",
+  noticeVariant = "info",
   nowMs = Date.now(),
   onChangeDraft,
   onSelectScenario,
@@ -144,15 +189,9 @@ export default function DrillSandboxDesigner({
         </p>
       </div>
 
-      {listenError && (
-        <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">{listenError}</div>
-      )}
-      {notice && (
-        <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">{notice}</div>
-      )}
-      {formError && (
-        <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">{formError}</div>
-      )}
+      <InlineStatusBanner message={listenError} variant="error" />
+      <InlineStatusBanner message={notice} variant={noticeVariant} />
+      <InlineStatusBanner message={formError} variant="error" />
 
       {activeRun && (
         <div className="v2-card p-4">

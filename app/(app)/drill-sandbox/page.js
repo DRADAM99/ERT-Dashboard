@@ -25,7 +25,7 @@ export default function DrillSandboxPage() {
   const [draft, setDraft] = useState(() => emptyScenario());
   const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState("");
+  const [notice, setNotice] = useState({ message: "", variant: "info" });
   const [listenError, setListenError] = useState("");
   const [buckets, setBuckets] = useState(null);
   const [clockLock, setClockLock] = useState(null);
@@ -57,7 +57,7 @@ export default function DrillSandboxPage() {
     setSelectedId(row.id);
     setDraft(scenarioFromDoc(row.id, row));
     setDirty(false);
-    setNotice("");
+    setNotice({ message: "", variant: "info" });
   };
 
   const selectScenario = (id) => {
@@ -71,7 +71,7 @@ export default function DrillSandboxPage() {
     setSelectedId(null);
     setDraft(emptyScenario());
     setDirty(false);
-    setNotice("");
+    setNotice({ message: "", variant: "info" });
   };
 
   const onChangeDraft = (next) => {
@@ -81,14 +81,14 @@ export default function DrillSandboxPage() {
 
   const onSave = async () => {
     setBusy(true);
-    setNotice("");
+    setNotice({ message: "", variant: "info" });
     try {
       const id = await saveDrillScenario({ id: selectedId, scenario: draft, updatedBy });
       setSelectedId(id);
       setDirty(false);
-      setNotice("הטיוטה נשמרה.");
+      setNotice({ message: "הטיוטה נשמרה.", variant: "success" });
     } catch (error) {
-      setNotice(error?.message || "שמירת הטיוטה נכשלה");
+      setNotice({ message: error?.message || "שמירת הטיוטה נכשלה", variant: "error" });
     } finally {
       setBusy(false);
     }
@@ -97,7 +97,7 @@ export default function DrillSandboxPage() {
   const onDelete = async (id) => {
     if (!window.confirm("למחוק את הטיוטה?")) return;
     setBusy(true);
-    setNotice("");
+    setNotice({ message: "", variant: "info" });
     try {
       await deleteDrillScenario(id);
       if (selectedId === id) {
@@ -105,9 +105,9 @@ export default function DrillSandboxPage() {
         setDraft(emptyScenario());
         setDirty(false);
       }
-      setNotice("הטיוטה נמחקה.");
+      setNotice({ message: "הטיוטה נמחקה.", variant: "success" });
     } catch (error) {
-      setNotice(error?.message || "מחיקת הטיוטה נכשלה");
+      setNotice({ message: error?.message || "מחיקת הטיוטה נכשלה", variant: "error" });
     } finally {
       setBusy(false);
     }
@@ -115,7 +115,7 @@ export default function DrillSandboxPage() {
 
   const onActivate = async () => {
     setBusy(true);
-    setNotice("");
+    setNotice({ message: "", variant: "info" });
     try {
       const id = await saveDrillScenario({ id: selectedId, scenario: draft, updatedBy });
       setSelectedId(id);
@@ -127,12 +127,18 @@ export default function DrillSandboxPage() {
         updatedBy,
       });
       if (result.announcementError) {
-        setNotice(`התרגיל עלה לאוויר, אבל פרסום ההודעה לציבור נכשל: ${result.announcementError}`);
+        setNotice({
+          message: `התרגיל עלה לאוויר, אבל פרסום ההודעה לציבור נכשל: ${result.announcementError}`,
+          variant: "warning",
+        });
       } else {
-        setNotice("התרגיל פעיל. ההודעה פורסמה, והסטטוסים ייכתבו לפי הדקות.");
+        setNotice({
+          message: "התרגיל פעיל. ההודעה פורסמה, והסטטוסים ייכתבו לפי הדקות.",
+          variant: "success",
+        });
       }
     } catch (error) {
-      setNotice(error?.message || "ההפעלה נכשלה");
+      setNotice({ message: error?.message || "ההפעלה נכשלה", variant: "error" });
     } finally {
       setBusy(false);
     }
@@ -140,12 +146,15 @@ export default function DrillSandboxPage() {
 
   const onPause = async (runId) => {
     setBusy(true);
-    setNotice("");
+    setNotice({ message: "", variant: "info" });
     try {
       await pauseDrillRun({ runId, updatedBy });
-      setNotice("התרגיל הושהה. השעון עצר, ודקות שטרם נכתבו ייכתבו אחרי המשך.");
+      setNotice({
+        message: "התרגיל הושהה. השעון עצר, ודקות שטרם נכתבו ייכתבו אחרי המשך.",
+        variant: "warning",
+      });
     } catch (error) {
-      setNotice(error?.message || "ההשהיה נכשלה");
+      setNotice({ message: error?.message || "ההשהיה נכשלה", variant: "error" });
     } finally {
       setBusy(false);
     }
@@ -153,12 +162,15 @@ export default function DrillSandboxPage() {
 
   const onResume = async (runId) => {
     setBusy(true);
-    setNotice("");
+    setNotice({ message: "", variant: "info" });
     try {
       await resumeDrillRun({ runId, updatedBy });
-      setNotice("התרגיל המשיך מאותה נקודה. דקות שכבר הגיע זמנן לא דולגו.");
+      setNotice({
+        message: "התרגיל המשיך מאותה נקודה. דקות שכבר הגיע זמנן לא דולגו.",
+        variant: "success",
+      });
     } catch (error) {
-      setNotice(error?.message || "ההמשך נכשל");
+      setNotice({ message: error?.message || "ההמשך נכשל", variant: "error" });
     } finally {
       setBusy(false);
     }
@@ -212,7 +224,8 @@ export default function DrillSandboxPage() {
       buckets={buckets}
       busy={busy}
       listenError={listenError}
-      notice={notice}
+      notice={notice.message}
+      noticeVariant={notice.variant}
       nowMs={nowMs}
       onChangeDraft={onChangeDraft}
       onSelectScenario={selectScenario}

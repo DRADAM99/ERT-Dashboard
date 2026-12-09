@@ -2,15 +2,8 @@
 
 import * as React from "react"
 
-const TOAST_LIMIT = 1
-const TOAST_REMOVE_DELAY = 1000000
-
-const actionTypes = {
-  ADD_TOAST: "ADD_TOAST",
-  UPDATE_TOAST: "UPDATE_TOAST",
-  DISMISS_TOAST: "DISMISS_TOAST",
-  REMOVE_TOAST: "REMOVE_TOAST",
-} 
+const TOAST_LIMIT = 5
+const TOAST_REMOVE_DELAY = 400
 
 let count = 0
 
@@ -104,10 +97,10 @@ function dispatch(action) {
 function toast({ ...props }) {
   const id = genId()
 
-  const update = (props) =>
+  const update = (nextProps) =>
     dispatch({
       type: "UPDATE_TOAST",
-      toast: { ...props, id },
+      toast: { ...nextProps, id },
     })
   const dismiss = () => dispatch({ type: "DISMISS_TOAST", toastId: id })
 
@@ -141,7 +134,7 @@ function useToast() {
         listeners.splice(index, 1)
       }
     }
-  }, [state])
+  }, [])
 
   return {
     ...state,
@@ -150,4 +143,4 @@ function useToast() {
   }
 }
 
-export { useToast, toast } 
+export { useToast, toast }

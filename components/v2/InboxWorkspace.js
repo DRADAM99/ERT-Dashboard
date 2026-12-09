@@ -433,7 +433,7 @@ export default function InboxWorkspace({ openConversationId = null, openResident
       if (conversationId === selectedId) readAbortRef.current?.abort();
       try {
         await authFetchJson("/api/conversations/unread", { body: { conversationId } });
-        toast({ title: "סומן כלא נקרא" });
+        toast({ title: "סומן כלא נקרא", variant: "info" });
       } catch (error) {
         manualUnreadRef.current.delete(conversationId);
         toast({ title: error.message, variant: "destructive" });
@@ -447,7 +447,7 @@ export default function InboxWorkspace({ openConversationId = null, openResident
       if (!selectedId) return;
       try {
         await authFetchJson("/api/conversations/action", { body: { conversationId: selectedId, action, ...payload } });
-        toast({ title: successTitle });
+        toast({ title: successTitle, variant: "success" });
       } catch (error) {
         toast({ title: error.message, variant: "destructive" });
       }
@@ -507,7 +507,7 @@ export default function InboxWorkspace({ openConversationId = null, openResident
     try {
       await authFetchJson("/api/whatsapp/template", { body: { conversationId: selectedId, templateId, params } });
       setTemplateOpen(false);
-      toast({ title: "התבנית נשלחה" });
+      toast({ title: "התבנית נשלחה", variant: "success" });
     } catch (error) {
       toast({ title: friendlySendError(error.message), variant: "destructive" });
     } finally {
@@ -1015,7 +1015,7 @@ export default function InboxWorkspace({ openConversationId = null, openResident
           alias={alias}
           onSaved={() => {
             setProviderOpen(false);
-            toast({ title: "ספק ירוק בעיניים עודכן" });
+            toast({ title: "ספק ירוק בעיניים עודכן", variant: "success" });
           }}
           onError={(error) => toast({ title: "שמירת ההגדרה נכשלה", description: error.message, variant: "destructive" })}
         />

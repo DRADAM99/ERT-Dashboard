@@ -444,7 +444,7 @@ export default function TasksWorkspace({ openTaskId, startNew }) {
         if (dueDate) updateData.dueDate = dueDate.toISOString();
         await updateDoc(doc(db, "tasks", editingId), updateData);
         if (task) await syncLinkedStatus(task, form.status);
-        toast({ title: "משימה עודכנה" });
+        toast({ title: "משימה עודכנה", variant: "success" });
       } else {
         await createTask({
           currentUser,
@@ -463,7 +463,7 @@ export default function TasksWorkspace({ openTaskId, startNew }) {
             link: form.link,
           },
         });
-        toast({ title: "משימה נוצרה" });
+        toast({ title: "משימה נוצרה", variant: "success" });
       }
       closeForm();
     } catch (error) {
@@ -515,7 +515,7 @@ export default function TasksWorkspace({ openTaskId, startNew }) {
         link: `/tasks?open=${task.id}`,
       });
     }
-    toast({ title: "תגובה נשלחה" });
+    toast({ title: "תגובה נשלחה", variant: "success" });
   };
 
   const changeCardStatus = async (task, newStatus, event) => {
@@ -558,7 +558,7 @@ export default function TasksWorkspace({ openTaskId, startNew }) {
         link: `/tasks?open=${target.id}`,
       });
     }
-    toast({ title: "תזכורת נשלחה" });
+    toast({ title: "תזכורת נשלחה", variant: "success" });
   };
 
   const clearDone = async () => {
@@ -581,12 +581,12 @@ export default function TasksWorkspace({ openTaskId, startNew }) {
       })
     );
     setClearConfirm(false);
-    toast({ title: "משימות שבוצעו הועברו לארכיון" });
+    toast({ title: "משימות שבוצעו הועברו לארכיון", variant: "success" });
   };
 
   const restoreTask = async (archivedTask) => {
     if (role !== "admin") {
-      toast({ title: "רק אדמין יכול לשחזר משימות", variant: "destructive" });
+      toast({ title: "רק אדמין יכול לשחזר משימות", variant: "warning" });
       return;
     }
     try {
@@ -600,7 +600,7 @@ export default function TasksWorkspace({ openTaskId, startNew }) {
         updatedAt: serverTimestamp(),
       });
       await deleteDoc(doc(db, "archivedTasks", archivedTask.id));
-      toast({ title: "משימה שוחזרה" });
+      toast({ title: "משימה שוחזרה", variant: "success" });
     } catch (error) {
       toast({ title: "שגיאה בשחזור", description: error.message, variant: "destructive" });
     }

@@ -223,9 +223,9 @@ export default function TaskManager2({
   const restoreTask = async (archivedTask) => {
     if (!currentUser || role !== 'admin') {
       toast({
-        title: "שגיאה",
+        title: "אין הרשאה",
         description: "רק אדמין יכול לשחזר משימות",
-        variant: "destructive"
+        variant: "warning"
       });
       return;
     }
@@ -244,6 +244,7 @@ export default function TaskManager2({
       toast({
         title: "משימה שוחזרה",
         description: "המשימה שוחזרה בהצלחה",
+        variant: "success",
       });
     } catch (error) {
       console.error('Error restoring task:', error);
@@ -425,6 +426,7 @@ export default function TaskManager2({
       toast({
         title: "משימה נוצרה",
         description: "המשימה נוצרה בהצלחה",
+        variant: "success",
       });
       
       return taskRef.id;
@@ -499,6 +501,7 @@ export default function TaskManager2({
       toast({
         title: "סטטוס עודכן",
         description: `סטטוס המשימה עודכן ל: ${newStatus}`,
+        variant: "success",
       });
     } catch (error) {
       console.error('Error updating task status:', error);
@@ -546,6 +549,7 @@ export default function TaskManager2({
       toast({
         title: checked ? "משימה הושלמה" : "משימה נפתחה מחדש",
         description: `המשימה ${checked ? 'סומנה כהושלמה' : 'נפתחה מחדש'}`,
+        variant: checked ? "success" : "info",
       });
 
       // Notify creator that task is done
@@ -660,6 +664,7 @@ export default function TaskManager2({
       toast({
         title: "תגובה נשלחה",
         description: "התגובה שלך נשלחה בהצלחה",
+        variant: "success",
       });
 
       // Notify creator about the reply
@@ -702,6 +707,7 @@ export default function TaskManager2({
       toast({
         title: "תזכורת נשלחה",
         description: "נשלחה תזכורת למבצע המשימה",
+        variant: "success",
       });
     } catch (error) {
       console.error('Error nudging task:', error);
@@ -827,6 +833,7 @@ export default function TaskManager2({
       toast({
         title: "משימה עודכנה",
         description: "המשימה עודכנה בהצלחה",
+        variant: "success",
       });
     } catch (error) {
       console.error('Error updating task:', error);

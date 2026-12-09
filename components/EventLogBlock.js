@@ -92,6 +92,7 @@ function EventLogBlock({ isFullView, setIsFullView, currentUser, alias, departme
       toast({
         title: "היומן נשמר",
         description: `הקובץ ${sanitizeEventFilename(eventName, "event_log")}.csv הורד בהצלחה`,
+        variant: "success",
       });
     } catch (err) {
       // Fallback to exporting local displayEvents if Firestore query fails
@@ -364,6 +365,7 @@ function EventLogBlock({ isFullView, setIsFullView, currentUser, alias, departme
       toast({
         title: "Event Status Updated",
         description: `Event status updated to ${newStatus}`,
+        variant: "success",
       });
 
       // Notify users in the assigned department
@@ -426,6 +428,7 @@ function EventLogBlock({ isFullView, setIsFullView, currentUser, alias, departme
           toast({
             title: "Success",
             description: "המשימה נוצרה בהצלחה",
+            variant: "success",
           });
         } else {
           toast({
@@ -476,6 +479,7 @@ function EventLogBlock({ isFullView, setIsFullView, currentUser, alias, departme
         toast({
           title: "Success",
           description: "המשימה נוצרה בהצלחה",
+          variant: "success",
         });
       }
       

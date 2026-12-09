@@ -375,6 +375,7 @@ export default function AppShell({ children }) {
       toast({
         title: "מצב חירום עודכן",
         description: `המערכת עברה למצב ${toLive ? "חי" : "תרגיל"}`,
+        variant: "success",
       });
     } catch (error) {
       toast({ title: "שגיאה בעדכון מצב", description: error.message, variant: "destructive" });
@@ -397,6 +398,7 @@ export default function AppShell({ children }) {
       toast({
         title: result.isDrill ? "תרגיל ירוק בעיניים הופעל" : "נוהל ירוק בעיניים הופעל",
         description: result.isDrill ? "תרגיל נרשם במערכת" : "אירוע חירום נרשם במערכת",
+        variant: "success",
       });
     } catch (error) {
       toast({ title: "שגיאה בהפעלת נוהל ירוק בעיניים", description: error.message, variant: "destructive" });
@@ -419,7 +421,7 @@ export default function AppShell({ children }) {
         toast({
           title: `${endLabel} עם אזהרה`,
           description: `Firebase נוקה, אך ${warnings.join(" · ")}`,
-          variant: "destructive",
+          variant: "warning",
         });
       } else {
         toast({
@@ -427,6 +429,7 @@ export default function AppShell({ children }) {
           description: `הנתונים יוצאו ונוקו (${summary.deletedResidents || 0} תושבים, ${summary.deletedTasks || 0} משימות${
             summary.resetResidents ? `, ${summary.resetResidents} סטטוסים אופסו` : ""
           })`,
+          variant: "success",
         });
       }
     } catch (error) {
