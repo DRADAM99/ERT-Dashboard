@@ -1111,7 +1111,7 @@ function ResidentsManagement({ residents, tasks = [], statusColorMap = {}, statu
         {/* Render controls even when there are no residents, but disable some */}
         <div className="p-4 bg-gray-50 border-b flex items-center gap-2 text-sm">
           <div className="flex-grow grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2">
-            <Input placeholder="חפש תושב..." disabled className="bg-gray-200" />
+            <Input placeholder="חפש תושב..." disabled className="bg-gray-200 border-2" />
             <Select disabled dir="rtl">
               <SelectTrigger className="bg-gray-200 text-right">
                 <SelectValue placeholder="כל הסטטוסים" />
@@ -1161,7 +1161,7 @@ function ResidentsManagement({ residents, tasks = [], statusColorMap = {}, statu
                 placeholder="חפש תושב..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className={`bg-white min-w-0 ${isAdmin ? 'col-span-2 sm:col-span-1' : ''}`}
+                className={`bg-white min-w-0 border-2 ${isAdmin ? 'col-span-2 sm:col-span-1' : ''}`}
               />
               <div className="min-w-0">
                 {renderStatusFilterControl("w-full")}
@@ -1281,7 +1281,7 @@ function ResidentsManagement({ residents, tasks = [], statusColorMap = {}, statu
                 placeholder="חפש תושב..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="min-w-0 bg-white"
+                className="min-w-0 bg-white border-2"
               />
               {renderStatusFilterControl("w-full")}
             </div>

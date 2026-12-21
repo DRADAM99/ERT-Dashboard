@@ -266,6 +266,7 @@
 .v2-search-sm { min-width: 0; width: auto; }
 .v2-search-xs { min-width: 0; width: 72px; padding-inline: 8px; }
 .v2-q { min-width: 160px; flex: 1; }
+.v2-res-filters .v2-q { border-width: 2px; }
 
 table.v2-data { width: 100%; border-collapse: collapse; font-size: 13px; }
 table.v2-data th {
