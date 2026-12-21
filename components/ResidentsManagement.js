@@ -17,11 +17,15 @@ import {
   HOUSEHOLD_COLLECTION,
   canResidentAct,
   classicPersonMatches,
+  classicSearchMatches,
+  classicStrictFiltersMatch,
   familyPeopleCount,
   filtersAreActive,
   groupedCountLabel,
   groupIntoFamilies,
   isHouseholdOnly,
+  searchMatchedIds,
+  searchQueryActive,
   visibleFamilies,
 } from "@/lib/familyGrouping";
 
@@ -324,18 +328,19 @@ function ResidentsManagement({ residents, tasks = [], statusColorMap = {}, statu
   }), [searchQuery, selectedStatusFilters, advancedFilters, statusKey]);
 
   const personMatches = (row) => classicPersonMatches(row, classicMatchOptions);
+  const strictMatch = (row) => classicStrictFiltersMatch(row, classicMatchOptions);
+  const searchMatch = (row) => classicSearchMatches(row, classicMatchOptions);
   const filtersActive = filtersAreActive({ searchQuery, selectedStatusFilters, advancedFilters });
+  const searchActive = searchQueryActive({ searchQuery });
   const familyPool = useMemo(
     () => [...residents, ...householdMembers],
     [residents, householdMembers]
   );
-  const matchedIds = useMemo(() => {
-    const ids = new Set();
-    familyPool.forEach((row) => {
-      if (personMatches(row)) ids.add(row.id);
-    });
-    return ids;
-  }, [familyPool, searchQuery, selectedStatusFilters, advancedFilters, statusKey]);
+  // Yellow highlight only for search-text hits — never for status/advanced filters.
+  const matchedIds = useMemo(
+    () => searchMatchedIds(familyPool, searchMatch, { searchActive }),
+    [familyPool, searchQuery, searchActive, statusKey]
+  );
 
   const filteredAndSortedResidents = useMemo(() => {
     let filtered = [...residents];
@@ -396,15 +401,19 @@ function ResidentsManagement({ residents, tasks = [], statusColorMap = {}, statu
 
   const families = useMemo(() => {
     if (!groupByFamily) return [];
-    return visibleFamilies(familyPool, personMatches, { sortDirection });
-  }, [groupByFamily, familyPool, searchQuery, selectedStatusFilters, advancedFilters, sortDirection, statusKey]);
+    return visibleFamilies(
+      familyPool,
+      { strictMatch, searchMatch, searchActive },
+      { sortDirection }
+    );
+  }, [groupByFamily, familyPool, searchQuery, selectedStatusFilters, advancedFilters, sortDirection, statusKey, searchActive]);
 
   const allFamilies = useMemo(
     () => (groupByFamily ? groupIntoFamilies(familyPool) : []),
     [groupByFamily, familyPool]
   );
 
-  const memberMatched = (row) => filtersActive && matchedIds.has(row.id);
+  const memberMatched = (row) => searchActive && matchedIds.has(row.id);
 
 
   const handleAddAdvancedFilter = () => {
