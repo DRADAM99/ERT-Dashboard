@@ -141,12 +141,24 @@
     @apply border-border outline-ring/50;
   }
   
+  html {
+    max-width: 100%;
+    overflow-x: hidden;
+    overflow-x: clip;
+    overscroll-behavior-x: none;
+  }
+
   body {
     @apply bg-background text-foreground antialiased;
     font-family: var(--font-geist-sans);
     background: #abd3d4 !important;
+    /* Prefer 100% over 100vw — vw includes scrollbar/gutter and can itself
+       create the horizontal overflow we are trying to prevent on mobile. */
+    max-width: 100%;
     overflow-x: hidden;
-    max-width: 100vw;
+    overflow-x: clip;
+    overscroll-behavior-x: none;
+    position: relative;
   }
 
   .dark * {

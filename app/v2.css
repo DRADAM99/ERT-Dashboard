@@ -18,6 +18,12 @@
     radial-gradient(1100px 420px at 100% -10%, rgba(78, 184, 198, 0.22), transparent 58%),
     radial-gradient(900px 380px at -10% 110%, rgba(27, 58, 120, 0.1), transparent 55%),
     var(--v2-bg);
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: hidden;
+  overflow-x: clip;
+  overscroll-behavior-x: none;
 }
 
 .v2-logo {
@@ -34,9 +40,17 @@
 .v2-header {
   height: var(--v2-header-h, 56px);
   padding-top: env(safe-area-inset-top, 0px);
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
 }
 .v2-main {
   padding-bottom: calc(var(--v2-bottom-nav-h, 82px) + 12px);
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: hidden;
+  overflow-x: clip;
 }
 .v2-bottom-nav {
   padding-top: 8px;
@@ -685,8 +699,23 @@ button.v2-tl, a.v2-tl {
   margin: 12px 0;
 }
 
-.v2-filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 12px; }
-.v2-res-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.v2-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin: 0 0 12px;
+  min-width: 0;
+  max-width: 100%;
+}
+.v2-res-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+}
 .v2-res-filters .v2-sort { width: auto; min-width: 7.5rem; }
 .v2-chip-filter {
   display: inline-flex; align-items: center; gap: 6px;
@@ -702,12 +731,16 @@ button.v2-tl, a.v2-tl {
   gap: 6px;
   padding: 8px 10px;
   text-align: right;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 .v2-res-card-top {
   display: flex;
   align-items: center;
   gap: 8px;
   width: 100%;
+  min-width: 0;
 }
 .v2-res-card-main {
   flex: 1 1 auto;
@@ -785,11 +818,13 @@ button.v2-tl, a.v2-tl {
 }
 .v2-res-actions {
   display: flex;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: flex-start;
   gap: 6px;
-  flex: 0 0 auto;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
 }
 /* Card DOM: info then actions. Under dir=rtl, info sits on the right and
    actions fill the left — no empty half. */
@@ -851,6 +886,11 @@ button.v2-tl, a.v2-tl {
   display: inline-flex; align-items: center; gap: 6px;
   background: var(--v2-accent-soft); color: var(--v2-accent);
   border-radius: 8px; padding: 5px 10px; font-size: 13px; font-weight: 600;
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .v2-menu {
   position: absolute; z-index: 45; inset-inline-start: 0; top: calc(100% + 4px);
@@ -1148,6 +1188,9 @@ button.v2-tl, a.v2-tl {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(8.25rem, auto);
     align-items: stretch;
+    min-width: 0;
+    max-width: 100%;
+    width: 100%;
   }
   .v2-res-filters .v2-q {
     grid-column: 1;
@@ -1433,12 +1476,21 @@ button.v2-tl, a.v2-tl {
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .ert-full-work-toggle:hover { background: var(--v2-bg); }
 .ert-full-work-toggle.is-on {
   background: var(--v2-accent);
   border-color: var(--v2-accent);
   color: #fff;
+}
+/* Desktop multi-pane mode — keep the header clear on phones. */
+@media (max-width: 767px) {
+  .ert-full-work-toggle { display: none; }
 }
 
 .ert-full-work .ert-shell-sidebar,
