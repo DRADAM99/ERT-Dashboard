@@ -5,6 +5,7 @@ import { collection, doc, onSnapshot, serverTimestamp, updateDoc } from "firebas
 import { db } from "@/firebase";
 import { useAuth } from "@/app/context/AuthContext";
 import { DEFAULT_TASK_CATEGORIES } from "@/lib/residents";
+import { HOUSEHOLD_COLLECTION } from "@/lib/familyGrouping";
 import { EMERGENCY_MODES, EMERGENCY_SETTINGS_DOC, EMERGENCY_SOURCES_DOC, normalizeEmergencyMode } from "@/lib/emergencyActions";
 import { DEFAULT_MAP_CENTER, MAP_CONFIG_DOC, normalizeMapConfig } from "@/lib/mapConfig";
 import { resolveStaffFullName } from "@/lib/whatsapp/responder";
@@ -13,6 +14,7 @@ import { toDate } from "@/components/v2/format";
 const EMPTY_DATA = {
   tasks: [],
   residents: [],
+  householdMembers: [],
   eventLogs: [],
   users: [],
   currentUserData: null,
@@ -50,6 +52,7 @@ export function DataProvider({ children }) {
   const { currentUser } = useAuth();
   const [tasks, setTasks] = useState([]);
   const [residents, setResidents] = useState([]);
+  const [householdMembers, setHouseholdMembers] = useState([]);
   const [eventLogs, setEventLogs] = useState([]);
   const [users, setUsers] = useState([]);
   const [currentUserData, setCurrentUserData] = useState(null);
@@ -149,6 +152,21 @@ export function DataProvider({ children }) {
 
   useEffect(() => {
     if (!currentUser) {
+      setHouseholdMembers([]);
+      return undefined;
+    }
+    const unsubscribe = onSnapshot(
+      collection(db, HOUSEHOLD_COLLECTION),
+      (snap) => {
+        setHouseholdMembers(snap.docs.map((entry) => ({ id: entry.id, householdOnly: true, ...entry.data() })));
+      },
+      () => setHouseholdMembers([])
+    );
+    return () => unsubscribe();
+  }, [currentUser]);
+
+  useEffect(() => {
+    if (!currentUser) {
       setEventLogs([]);
       return undefined;
     }
@@ -216,6 +234,7 @@ export function DataProvider({ children }) {
     () => ({
       tasks,
       residents,
+      householdMembers,
       eventLogs,
       users,
       currentUserData,
@@ -230,6 +249,7 @@ export function DataProvider({ children }) {
     [
       tasks,
       residents,
+      householdMembers,
       eventLogs,
       users,
       currentUserData,

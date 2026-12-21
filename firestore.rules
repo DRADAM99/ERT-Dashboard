@@ -261,6 +261,13 @@ service cloud.firestore {
       allow read, write: if isAuthenticated();
     }
 
+    // Sheet members with no usable phone. Written only by Cloud Functions.
+    // Residents views read these as names inside a family.
+    match /residentHouseholdMembers/{memberId} {
+      allow read: if isAuthenticated();
+      allow write: if false;
+    }
+
     // ────────────────
     // WhatsApp inbox (Meta Cloud API)
     // ────────────────

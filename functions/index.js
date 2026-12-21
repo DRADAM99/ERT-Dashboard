@@ -308,7 +308,7 @@ function colIndexToLetter(index) {
  * Reads all residents from a Google Sheet.
  * @param {string} sheetId - Google Sheet ID
  * @param {string} sheetName - Tab name
- * @returns {Promise<{headers: string[], residents: Object[]}>}
+ * @returns {Promise<{headers: string[], residents: Object[], householdMembers: Object[]}>}
  */
 async function readResidentsFromSheet(sheetId, sheetName) {
   const sheets = await getSheetsClient();
@@ -318,11 +318,12 @@ async function readResidentsFromSheet(sheetId, sheetName) {
   });
 
   const rows = response.data.values || [];
-  if (rows.length < 2) return {headers: [], residents: []};
+  if (rows.length < 2) return {headers: [], residents: [], householdMembers: []};
 
   const headers = rows[0];
   const phoneIdx = findColumnIndex(headers, PHONE_COLUMNS);
   const residents = [];
+  const householdMembers = [];
   let consecutiveEmpty = 0;
 
   for (let i = 1; i < rows.length; i++) {
@@ -344,10 +345,54 @@ async function readResidentsFromSheet(sheetId, sheetName) {
 
     if (obj.normalizedPhone) {
       residents.push(obj);
+      continue;
+    }
+
+    const firstName = String(obj["*שם פרטי"] || obj["שם פרטי"] || "").trim();
+    const lastName = String(obj["*שם משפחה"] || obj["שם משפחה"] || "").trim();
+    if (firstName || lastName) {
+      householdMembers.push({
+        ...obj,
+        householdOnly: true,
+        normalizedPhone: "",
+      });
     }
   }
 
-  return {headers, residents};
+  return {headers, residents, householdMembers};
+}
+
+async function writeHouseholdMembers(members, extra = {}) {
+  const col = db.collection("residentHouseholdMembers");
+  const keep = new Set();
+  const list = Array.isArray(members) ? members : [];
+  const BATCH_SIZE = 450;
+
+  for (let i = 0; i < list.length; i += BATCH_SIZE) {
+    const batch = db.batch();
+    const chunk = list.slice(i, i + BATCH_SIZE);
+    for (const member of chunk) {
+      const docId = "household_" + member.rowIndex;
+      keep.add(docId);
+      batch.set(col.doc(docId), {
+        ...member,
+        householdOnly: true,
+        syncedAt: admin.firestore.FieldValue.serverTimestamp(),
+        ...extra,
+      }, {merge: true});
+    }
+    await batch.commit();
+  }
+
+  const existing = await col.get();
+  const stale = existing.docs.filter((docSnap) => !keep.has(docSnap.id));
+  for (let i = 0; i < stale.length; i += BATCH_SIZE) {
+    const batch = db.batch();
+    stale.slice(i, i + BATCH_SIZE).forEach((docSnap) => batch.delete(docSnap.ref));
+    await batch.commit();
+  }
+
+  return list.length;
 }
 
 /**
@@ -580,6 +625,7 @@ exports.endEmergencyEvent = functions
 
       const deletedEventLogs = await deleteCollection("eventLogs");
       const deletedResidents = await deleteCollection("residents");
+      const deletedHouseholdMembers = await deleteCollection("residentHouseholdMembers");
       const deletedTasks = await deleteCollection("tasks");
 
       await activeRef.set({
@@ -594,6 +640,7 @@ exports.endEmergencyEvent = functions
       await fsLog(activeEventId, "info", `End emergency complete by ${userAlias}`, {
         deletedEventLogs,
         deletedResidents,
+        deletedHouseholdMembers,
         deletedTasks,
         clearedSheetCells,
         sheetCleanupError,
@@ -604,6 +651,7 @@ exports.endEmergencyEvent = functions
         eventId: activeEventId,
         deletedEventLogs,
         deletedResidents,
+        deletedHouseholdMembers,
         deletedTasks,
         clearedSheetCells,
         sheetCleanupError,
@@ -668,11 +716,12 @@ exports.triggerGreenEyes = functions
       await fsLog(eventId, "info", `Reading sheet: ${sheetId} / ${sheetName}`);
 
       // Step 1: Read residents from Google Sheet (fresh pull)
-      let headers; let residents;
+      let headers; let residents; let householdMembers;
       try {
         const sheetData = await readResidentsFromSheet(sheetId, sheetName);
         headers = sheetData.headers;
         residents = sheetData.residents;
+        householdMembers = sheetData.householdMembers || [];
         console.log(`[GreenEyes] Read ${residents.length} residents from sheet`);
         await fsLog(eventId, "info", `Read ${residents.length} residents from sheet`);
       } catch (err) {
@@ -721,6 +770,13 @@ exports.triggerGreenEyes = functions
         await batch.commit();
         console.log(`[GreenEyes] Firestore batch ${Math.floor(i / BATCH_SIZE) + 1} committed`);
       }
+
+      const householdCount = await writeHouseholdMembers(householdMembers, {
+        source: "google_sheets",
+        mode: mode,
+      });
+      console.log(`[GreenEyes] Wrote ${householdCount} household members without phones`);
+      await fsLog(eventId, "info", `Wrote ${householdCount} household members without phones`);
 
       // Step 3: Set system/activeEmergency for webhook lookups
       const statusIdx = headers.indexOf(STATUS_COLUMN_NAME);
@@ -1051,9 +1107,11 @@ exports.syncResidentsManual = functions
       }
 
       let residents;
+      let householdMembers;
       try {
         const sheetData = await readResidentsFromSheet(sheetId, sheetName);
         residents = sheetData.residents;
+        householdMembers = sheetData.householdMembers || [];
         console.log(`[SyncResidents] Read ${residents.length} residents from sheet`);
         await fsLog(syncId, "info", `Read ${residents.length} residents from sheet`);
       } catch (err) {
@@ -1088,15 +1146,22 @@ exports.syncResidentsManual = functions
         console.log(`[SyncResidents] Batch ${Math.floor(i / BATCH_SIZE) + 1} committed (${writtenCount}/${residents.length})`);
       }
 
+      const householdCount = await writeHouseholdMembers(householdMembers, {
+        source: "manual_sync",
+        syncedBy: uid,
+        syncedByAlias: userAlias,
+      });
+
       await fsLog(syncId, "info", `Manual sync complete — ${writtenCount} residents written by ${userAlias}`, {
         syncedBy: uid,
         syncedByAlias: userAlias,
         totalResidents: writtenCount,
+        householdMembers: householdCount,
         type: "manual_sync",
       });
 
       console.log(`[SyncResidents] Done — ${writtenCount} residents synced by ${userAlias}`);
-      return {success: true, count: writtenCount, syncId};
+      return {success: true, count: writtenCount, householdCount, syncId};
     });
 
 // ============================================================================

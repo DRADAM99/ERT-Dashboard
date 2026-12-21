@@ -27,6 +27,18 @@ import {
   RESIDENT_STATUSES,
   whatsAppHref,
 } from "@/lib/residents";
+import {
+  canResidentAct,
+  familyPeopleCount,
+  fieldText as familyFieldText,
+  filtersAreActive,
+  firstActionableMember,
+  groupedCountLabel,
+  groupIntoFamilies,
+  isHouseholdOnly,
+  v2PersonMatches,
+  visibleFamilies,
+} from "@/lib/familyGrouping";
 import { relativeTime, residentStatusDotClass, toDate } from "@/components/v2/format";
 import ResidentRecord from "@/components/v2/ResidentRecord";
 import ModalFrame from "@/components/v2/ModalFrame";
@@ -55,9 +67,7 @@ function localPrefsKey(uid) {
 }
 
 function fieldText(row, field) {
-  const value = getFieldValue(row, field);
-  if (value == null) return "";
-  return String(value).trim();
+  return familyFieldText(row, field);
 }
 
 function sanitizePrefs(raw = {}) {
@@ -79,6 +89,7 @@ function sanitizePrefs(raw = {}) {
     sortBy: raw.sortBy === "status" || raw.sortBy === "name" ? raw.sortBy : "syncedAt",
     sortDirection: raw.sortDirection === "asc" ? "asc" : "desc",
     searchTerm: typeof raw.searchTerm === "string" ? raw.searchTerm : "",
+    groupByFamily: raw.groupByFamily !== false,
   };
 }
 
@@ -196,7 +207,7 @@ function ResidentQuickActions({
 
 export default function ResidentsWorkspace({ view, onViewChange, openResidentId, urlQuery = "", embedded = false }) {
   const { currentUser } = useAuth();
-  const { residents, currentUserData, tasks, taskCategories } = useData();
+  const { residents, householdMembers, currentUserData, tasks, taskCategories } = useData();
   const { toast } = useToast();
   const router = useRouter();
   const pathname = usePathname();
@@ -208,6 +219,7 @@ export default function ResidentsWorkspace({ view, onViewChange, openResidentId,
   const [selected, setSelected] = useState(null);
   const [sortBy, setSortBy] = useState("syncedAt");
   const [sortDirection, setSortDirection] = useState("desc");
+  const [groupByFamily, setGroupByFamily] = useState(true);
   const [selectedStatuses, setSelectedStatuses] = useState([]);
   const [advancedFilters, setAdvancedFilters] = useState([]);
   const [draftFilter, setDraftFilter] = useState({ field: "", value: "" });
@@ -239,6 +251,7 @@ export default function ResidentsWorkspace({ view, onViewChange, openResidentId,
     setAdvancedFilters(prefs.advancedFilters);
     setSortBy(prefs.sortBy);
     setSortDirection(prefs.sortDirection);
+    setGroupByFamily(prefs.groupByFamily !== false);
     if (applySearch && !searchDirtyRef.current) {
       setQueryText(prefs.searchTerm);
     }
@@ -320,6 +333,7 @@ export default function ResidentsWorkspace({ view, onViewChange, openResidentId,
           sortBy: userData.resident_sortBy,
           sortDirection: userData.resident_sortDirection,
           searchTerm: userData.resident_searchTerm,
+          groupByFamily: userData.resident_groupByFamily,
         });
         const hasUserFilters =
           Array.isArray(userData.resident_selectedStatuses) ||
@@ -361,6 +375,7 @@ export default function ResidentsWorkspace({ view, onViewChange, openResidentId,
       sortBy,
       sortDirection,
       searchTerm: queryText,
+      groupByFamily,
     };
     writeLocalPrefs(currentUser.uid, prefs);
     if (skipSave.current) {
@@ -368,39 +383,27 @@ export default function ResidentsWorkspace({ view, onViewChange, openResidentId,
       return;
     }
     persistPrefs(currentUser.uid, prefs);
-  }, [prefsLoaded, currentUser?.uid, queryText, sortBy, sortDirection, selectedStatuses, advancedFilters, persistPrefs]);
+  }, [prefsLoaded, currentUser?.uid, queryText, sortBy, sortDirection, selectedStatuses, advancedFilters, groupByFamily, persistPrefs]);
 
   const advancedFilterOptions = useMemo(() => {
     const options = {};
     ADVANCED_FILTER_FIELDS.forEach((field) => {
-      options[field] = [...new Set((residents || []).map((row) => fieldText(row, field)).filter(Boolean))].sort((a, b) =>
+      options[field] = [...new Set([...(residents || []), ...(householdMembers || [])].map((row) => fieldText(row, field)).filter(Boolean))].sort((a, b) =>
         a.localeCompare(b, "he")
       );
     });
     return options;
-  }, [residents]);
+  }, [residents, householdMembers]);
+
+  const matchOptions = useMemo(
+    () => ({ queryText, selectedStatuses, advancedFilters }),
+    [queryText, selectedStatuses, advancedFilters]
+  );
+  const filtersActive = filtersAreActive(matchOptions);
+  const personMatches = (row) => v2PersonMatches(row, matchOptions);
 
   const filtered = useMemo(() => {
-    const q = queryText.trim().toLowerCase();
-    const rows = (residents || []).filter((row) => {
-      const status = residentStatus(row);
-      if (selectedStatuses.length && !selectedStatuses.includes(status)) return false;
-      if (advancedFilters.some((filter) => fieldText(row, filter.field) !== filter.value)) return false;
-      if (!q) return true;
-      const hay = [
-        residentName(row),
-        fieldText(row, "שם פרטי"),
-        fieldText(row, "שם משפחה"),
-        fieldText(row, "טלפון"),
-        fieldText(row, "שכונה"),
-        fieldText(row, "הורה/ילד"),
-        fieldText(row, "סטטוס מגורים"),
-        status,
-      ]
-        .join(" ")
-        .toLowerCase();
-      return hay.includes(q);
-    });
+    const rows = (residents || []).filter(personMatches);
     rows.sort((a, b) => {
       if (sortBy === "name") {
         const cmp = residentName(a).localeCompare(residentName(b), "he");
@@ -418,8 +421,31 @@ export default function ResidentsWorkspace({ view, onViewChange, openResidentId,
     return rows;
   }, [residents, queryText, selectedStatuses, advancedFilters, sortBy, sortDirection]);
 
+  const familyPool = useMemo(
+    () => [...(residents || []), ...(householdMembers || [])],
+    [residents, householdMembers]
+  );
+  const matchedIds = useMemo(() => {
+    const ids = new Set();
+    familyPool.forEach((row) => {
+      if (personMatches(row)) ids.add(row.id);
+    });
+    return ids;
+  }, [familyPool, queryText, selectedStatuses, advancedFilters]);
+
+  const families = useMemo(() => {
+    if (!groupByFamily) return [];
+    return visibleFamilies(familyPool, personMatches, { sortDirection });
+  }, [groupByFamily, familyPool, queryText, selectedStatuses, advancedFilters, sortDirection]);
+
+  const allFamilies = useMemo(
+    () => (groupByFamily ? groupIntoFamilies(familyPool) : []),
+    [groupByFamily, familyPool]
+  );
+
   const liveSelected = selected ? (residents || []).find((row) => row.id === selected.id) || selected : null;
-  const active = view === "split" ? liveSelected || filtered[0] : liveSelected;
+  const active = view === "split" ? liveSelected || (groupByFamily ? firstActionableMember(families) : filtered[0]) : liveSelected;
+  const memberMatched = (row) => filtersActive && matchedIds.has(row.id);
   const statusLabel = selectedStatuses.length === 0
     ? "כל הסטטוסים"
     : selectedStatuses.length === 1
@@ -465,6 +491,7 @@ export default function ResidentsWorkspace({ view, onViewChange, openResidentId,
   };
 
   const openRow = (row) => {
+    if (!canResidentAct(row)) return;
     setSelected(row);
     if (row?.id) {
       openedRef.current = row.id;
@@ -574,6 +601,16 @@ export default function ResidentsWorkspace({ view, onViewChange, openResidentId,
 
   const renderInlineStatus = (row) => {
     const status = residentStatus(row);
+    if (!canResidentAct(row)) {
+      return (
+        <div className="v2-inline-status-display">
+          <span className="v2-pill v2-pill-compact">
+            <i className={`v2-dot ${residentStatusDotClass(status)}`} />
+            {status}
+          </span>
+        </div>
+      );
+    }
     if (editingStatusId === row.id) {
       return (
         <div className="v2-inline-status" onClick={(event) => event.stopPropagation()}>
@@ -720,11 +757,12 @@ export default function ResidentsWorkspace({ view, onViewChange, openResidentId,
     const familyRole = fieldText(row, "הורה/ילד");
     const housing = fieldText(row, "סטטוס מגורים");
     const metaLine = [familyRole, housing].filter(Boolean).join(" · ");
-    const summary = residentTaskSummary(tasks, row.id, currentUser?.uid);
+    const summary = canResidentAct(row) ? residentTaskSummary(tasks, row.id, currentUser?.uid) : null;
     const unread = Boolean(summary?.hasUnreadReplies || row.hasNewComment || row.hasNewReply);
-    const expanded = expandedIds.has(row.id);
+    const expanded = canResidentAct(row) && expandedIds.has(row.id);
+    const matched = memberMatched(row);
     return (
-      <div key={row.id} className={`v2-card v2-res-card ${expanded ? "is-expanded" : ""}`}>
+      <div key={row.id} className={`v2-card v2-res-card ${expanded ? "is-expanded" : ""} ${matched ? "is-family-match" : ""} ${isHouseholdOnly(row) ? "is-household" : ""}`}>
         <div className="v2-res-card-top">
           <div className="v2-res-card-main">
             <button type="button" className="v2-res-card-open" onClick={() => openRow(row)}>
@@ -738,23 +776,90 @@ export default function ResidentsWorkspace({ view, onViewChange, openResidentId,
               </div>
               {metaLine && <div className="v2-res-card-meta">{metaLine}</div>}
             </button>
-            <div className="v2-res-card-status">{renderInlineStatus(row)}</div>
+            {canResidentAct(row) && <div className="v2-res-card-status">{renderInlineStatus(row)}</div>}
           </div>
           <div className="v2-res-card-side">
-            <button
-              type="button"
-              className="v2-btn v2-btn-icon"
-              title={expanded ? "צמצם" : "הרחב"}
-              aria-label={expanded ? "צמצם" : "הרחב"}
-              onClick={(event) => toggleExpanded(row.id, event)}
-            >
-              {expanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
-            </button>
-            <ResidentQuickActions row={row} summary={summary} onAssign={openAssign} />
+            {canResidentAct(row) && (
+              <button
+                type="button"
+                className="v2-btn v2-btn-icon"
+                title={expanded ? "צמצם" : "הרחב"}
+                aria-label={expanded ? "צמצם" : "הרחב"}
+                onClick={(event) => toggleExpanded(row.id, event)}
+              >
+                {expanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+              </button>
+            )}
+            {canResidentAct(row) && <ResidentQuickActions row={row} summary={summary} onAssign={openAssign} />}
           </div>
         </div>
-        {renderExpandedDetail(row, summary)}
+        {canResidentAct(row) && renderExpandedDetail(row, summary)}
       </div>
+    );
+  };
+
+  const renderFamilyHeader = (family) => (
+    <div className="v2-family-header">
+      <strong>{family.mainLastName}</strong>
+      <span>{family.members.length} בני משפחה</span>
+    </div>
+  );
+
+  const renderTablePersonRow = (row) => {
+    const tel = canResidentAct(row) ? phoneHref(fieldText(row, "טלפון")) : null;
+    const summary = canResidentAct(row) ? residentTaskSummary(tasks, row.id, currentUser?.uid) : null;
+    const unread = Boolean(summary?.hasUnreadReplies || row.hasNewComment || row.hasNewReply);
+    const expanded = canResidentAct(row) && expandedIds.has(row.id);
+    const matched = memberMatched(row);
+    return (
+      <Fragment key={row.id}>
+        <tr
+          className={`${selected?.id === row.id ? "sel" : ""} ${matched ? "is-family-match" : ""} ${isHouseholdOnly(row) ? "is-household" : ""}`}
+          onClick={() => openRow(row)}
+        >
+          <td onClick={(event) => event.stopPropagation()}>
+            {canResidentAct(row) ? (
+              <button
+                type="button"
+                className="v2-btn v2-btn-icon"
+                title={expanded ? "צמצם" : "הרחב"}
+                aria-label={expanded ? "צמצם" : "הרחב"}
+                onClick={(event) => toggleExpanded(row.id, event)}
+              >
+                {expanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+              </button>
+            ) : null}
+          </td>
+          <td className="v2-name">
+            <div className="flex flex-wrap items-center gap-2">
+              <span>{fieldText(row, "שם משפחה") || "—"}</span>
+              <TaskIndicators summary={summary} unread={unread} />
+              <TaskCountChips summary={summary} />
+            </div>
+          </td>
+          <td>{fieldText(row, "שם פרטי") || "—"}</td>
+          <td onClick={(event) => event.stopPropagation()}>{canResidentAct(row) ? renderInlineStatus(row) : "—"}</td>
+          <td>
+            {tel ? (
+              <a href={tel} className="v2-phone" onClick={(event) => event.stopPropagation()}>
+                {fieldText(row, "טלפון")}
+              </a>
+            ) : (
+              fieldText(row, "טלפון") || "—"
+            )}
+          </td>
+          <td>{fieldText(row, "שכונה")}</td>
+          <td>{canResidentAct(row) ? relativeTime(row.syncedAt || row.updatedAt) : "—"}</td>
+          <td onClick={(event) => event.stopPropagation()}>
+            {canResidentAct(row) ? <ResidentQuickActions row={row} summary={summary} onAssign={openAssign} /> : null}
+          </td>
+        </tr>
+        {expanded && (
+          <tr className="v2-res-expand-row">
+            <td colSpan={8}>{renderExpandedDetail(row, summary)}</td>
+          </tr>
+        )}
+      </Fragment>
     );
   };
 
@@ -879,7 +984,25 @@ export default function ResidentsWorkspace({ view, onViewChange, openResidentId,
           >
             <ArrowUpDown className="h-4 w-4" />
           </button>
-          <span className="v2-count">{filtered.length} מתוך {(residents || []).length}</span>
+          <label className="v2-toggle">
+            <input
+              type="checkbox"
+              checked={groupByFamily}
+              onChange={(event) => setGroupByFamily(event.target.checked)}
+            />
+            קיבוץ לפי משפחות
+          </label>
+          <span className="v2-count">
+            {groupByFamily
+              ? groupedCountLabel({
+                  families: families.length,
+                  people: familyPeopleCount(families),
+                  totalFamilies: allFamilies.length,
+                  totalPeople: familyPool.length,
+                  filtered: filtersActive,
+                })
+              : `${filtered.length} מתוך ${(residents || []).length}`}
+          </span>
           {isAdmin && (
             <button
               className="v2-btn v2-btn-icon"
@@ -914,7 +1037,18 @@ export default function ResidentsWorkspace({ view, onViewChange, openResidentId,
       {view === "table" && (
         <>
           <div className="v2-res-cards">
-            {filtered.length ? filtered.map(renderResidentCard) : <div className="v2-sub py-8 text-center">אין תושבים תואמים</div>}
+            {groupByFamily ? (
+              families.length ? families.map((family) => (
+                family.singleton ? renderResidentCard(family.members[0]) : (
+                  <div key={family.key} className="v2-family-block">
+                    {renderFamilyHeader(family)}
+                    {family.members.map(renderResidentCard)}
+                  </div>
+                )
+              )) : <div className="v2-sub py-8 text-center">אין תושבים תואמים</div>
+            ) : (
+              filtered.length ? filtered.map(renderResidentCard) : <div className="v2-sub py-8 text-center">אין תושבים תואמים</div>
+            )}
           </div>
           <div className="v2-card v2-res-table overflow-auto">
             <table className="v2-data">
@@ -931,60 +1065,23 @@ export default function ResidentsWorkspace({ view, onViewChange, openResidentId,
                 </tr>
               </thead>
               <tbody>
-                {filtered.map((row) => {
-                  const tel = phoneHref(fieldText(row, "טלפון"));
-                  const summary = residentTaskSummary(tasks, row.id, currentUser?.uid);
-                  const unread = Boolean(summary?.hasUnreadReplies || row.hasNewComment || row.hasNewReply);
-                  const expanded = expandedIds.has(row.id);
-                  return (
-                    <Fragment key={row.id}>
-                      <tr className={selected?.id === row.id ? "sel" : ""} onClick={() => openRow(row)}>
-                        <td onClick={(event) => event.stopPropagation()}>
-                          <button
-                            type="button"
-                            className="v2-btn v2-btn-icon"
-                            title={expanded ? "צמצם" : "הרחב"}
-                            aria-label={expanded ? "צמצם" : "הרחב"}
-                            onClick={(event) => toggleExpanded(row.id, event)}
-                          >
-                            {expanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
-                          </button>
-                        </td>
-                        <td className="v2-name">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span>{fieldText(row, "שם משפחה") || "—"}</span>
-                            <TaskIndicators summary={summary} unread={unread} />
-                            <TaskCountChips summary={summary} />
-                          </div>
-                        </td>
-                        <td>{fieldText(row, "שם פרטי") || "—"}</td>
-                        <td onClick={(event) => event.stopPropagation()}>{renderInlineStatus(row)}</td>
-                        <td>
-                          {tel ? (
-                            <a href={tel} className="v2-phone" onClick={(event) => event.stopPropagation()}>
-                              {fieldText(row, "טלפון")}
-                            </a>
-                          ) : (
-                            fieldText(row, "טלפון") || "—"
-                          )}
-                        </td>
-                        <td>{fieldText(row, "שכונה")}</td>
-                        <td>{relativeTime(row.syncedAt || row.updatedAt)}</td>
-                        <td onClick={(event) => event.stopPropagation()}>
-                          <ResidentQuickActions row={row} summary={summary} onAssign={openAssign} />
-                        </td>
-                      </tr>
-                      {expanded && (
-                        <tr className="v2-res-expand-row">
-                          <td colSpan={8}>{renderExpandedDetail(row, summary)}</td>
-                        </tr>
-                      )}
-                    </Fragment>
-                  );
-                })}
+                {groupByFamily
+                  ? families.map((family) => (
+                      <Fragment key={family.key}>
+                        {!family.singleton && (
+                          <tr className="v2-family-header-row">
+                            <td colSpan={8}>
+                              {renderFamilyHeader(family)}
+                            </td>
+                          </tr>
+                        )}
+                        {family.members.map(renderTablePersonRow)}
+                      </Fragment>
+                    ))
+                  : filtered.map(renderTablePersonRow)}
               </tbody>
             </table>
-            {!filtered.length && <div className="v2-sub py-8 text-center">אין תושבים תואמים</div>}
+            {!(groupByFamily ? families.length : filtered.length) && <div className="v2-sub py-8 text-center">אין תושבים תואמים</div>}
           </div>
         </>
       )}
@@ -992,25 +1089,58 @@ export default function ResidentsWorkspace({ view, onViewChange, openResidentId,
       {view === "board" && (
         <div className="v2-board">
           {BOARD_STATUSES.map((status) => {
-            const cards = filtered.filter((row) => residentStatus(row) === status);
+            const cards = (groupByFamily ? families.flatMap((family) => family.members) : filtered)
+              .filter((row) => residentStatus(row) === status);
+            const columnFamilies = groupByFamily
+              ? families.filter((family) => family.members.some((row) => residentStatus(row) === status))
+              : [];
             return (
               <div key={status} className="v2-col">
                 <h4>
                   {status} <span>{cards.length}</span>
                 </h4>
-                {cards.map((row) => {
-                  const summary = residentTaskSummary(tasks, row.id, currentUser?.uid);
-                  const unread = Boolean(summary?.hasUnreadReplies || row.hasNewComment || row.hasNewReply);
-                  return (
-                    <button key={row.id} type="button" className="v2-mini" onClick={() => openRow(row)}>
-                      <div className="flex items-center justify-between gap-2">
-                        <div>{residentName(row)}</div>
-                        <TaskIndicators summary={summary} unread={unread} />
+                {groupByFamily
+                  ? columnFamilies.map((family) => (
+                      <div key={family.key} className="v2-family-block">
+                        {!family.singleton && renderFamilyHeader(family)}
+                        {family.members.map((row) => {
+                          const summary = canResidentAct(row) ? residentTaskSummary(tasks, row.id, currentUser?.uid) : null;
+                          const unread = Boolean(summary?.hasUnreadReplies || row.hasNewComment || row.hasNewReply);
+                          const inColumn = residentStatus(row) === status;
+                          return (
+                            <button
+                              key={row.id}
+                              type="button"
+                              className={`v2-mini ${memberMatched(row) ? "is-family-match" : ""} ${inColumn ? "" : "is-family-away"} ${isHouseholdOnly(row) ? "is-household" : ""}`}
+                              onClick={() => openRow(row)}
+                            >
+                              <div className="flex items-center justify-between gap-2">
+                                <div>{residentName(row)}</div>
+                                <TaskIndicators summary={summary} unread={unread} />
+                              </div>
+                              <div className="meta">
+                                {fieldText(row, "שכונה") || "ללא שכונה"}
+                                {canResidentAct(row) ? ` · ${fieldText(row, "טלפון")}` : ""}
+                                {!inColumn ? ` · ${residentStatus(row)}` : ""}
+                              </div>
+                            </button>
+                          );
+                        })}
                       </div>
-                      <div className="meta">{fieldText(row, "שכונה")} · {fieldText(row, "טלפון")}</div>
-                    </button>
-                  );
-                })}
+                    ))
+                  : cards.map((row) => {
+                      const summary = residentTaskSummary(tasks, row.id, currentUser?.uid);
+                      const unread = Boolean(summary?.hasUnreadReplies || row.hasNewComment || row.hasNewReply);
+                      return (
+                        <button key={row.id} type="button" className="v2-mini" onClick={() => openRow(row)}>
+                          <div className="flex items-center justify-between gap-2">
+                            <div>{residentName(row)}</div>
+                            <TaskIndicators summary={summary} unread={unread} />
+                          </div>
+                          <div className="meta">{fieldText(row, "שכונה")} · {fieldText(row, "טלפון")}</div>
+                        </button>
+                      );
+                    })}
               </div>
             );
           })}
@@ -1020,27 +1150,36 @@ export default function ResidentsWorkspace({ view, onViewChange, openResidentId,
       {view === "split" && (
         <div className="v2-card v2-split">
           <div className="v2-split-list">
-            {filtered.map((row) => {
-              const summary = residentTaskSummary(tasks, row.id, currentUser?.uid);
-              const unread = Boolean(summary?.hasUnreadReplies || row.hasNewComment || row.hasNewReply);
-              return (
-                <button
-                  key={row.id}
-                  type="button"
-                  className={`v2-split-row ${active?.id === row.id ? "on" : ""}`}
-                  onClick={() => openRow(row)}
-                >
-                  <i className={`v2-tab ${residentStatusDotClass(residentStatus(row))}`} />
-                  <div>
-                    <div className="n flex items-center gap-2">
-                      {residentName(row)}
-                      <TaskIndicators summary={summary} unread={unread} />
-                    </div>
-                    <div className="m">{residentStatus(row)} · {fieldText(row, "שכונה") || "ללא שכונה"}</div>
-                  </div>
-                </button>
-              );
-            })}
+            {(groupByFamily ? families : [{ key: "flat", singleton: true, members: filtered }]).map((family) => (
+              <div key={family.key} className={groupByFamily && !family.singleton ? "v2-family-block" : undefined}>
+                {groupByFamily && !family.singleton && renderFamilyHeader(family)}
+                {family.members.map((row) => {
+                  const summary = canResidentAct(row) ? residentTaskSummary(tasks, row.id, currentUser?.uid) : null;
+                  const unread = Boolean(summary?.hasUnreadReplies || row.hasNewComment || row.hasNewReply);
+                  return (
+                    <button
+                      key={row.id}
+                      type="button"
+                      className={`v2-split-row ${active?.id === row.id ? "on" : ""} ${memberMatched(row) ? "is-family-match" : ""} ${isHouseholdOnly(row) ? "is-household" : ""}`}
+                      onClick={() => openRow(row)}
+                    >
+                      <i className={`v2-tab ${residentStatusDotClass(residentStatus(row))}`} />
+                      <div>
+                        <div className="n flex items-center gap-2">
+                          {residentName(row)}
+                          <TaskIndicators summary={summary} unread={unread} />
+                        </div>
+                        <div className="m">
+                          {canResidentAct(row)
+                            ? `${residentStatus(row)} · ${fieldText(row, "שכונה") || "ללא שכונה"}`
+                            : fieldText(row, "שכונה") || "ללא טלפון"}
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            ))}
           </div>
           <div className="v2-split-pane">
             {active && <ResidentRecord key={active.id} resident={active} onClose={closeRow} />}

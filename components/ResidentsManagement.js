@@ -7,12 +7,23 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { doc, updateDoc, arrayUnion, serverTimestamp, collection, setDoc, query, where, getDocs, getDoc } from "firebase/firestore";
+import { doc, updateDoc, arrayUnion, serverTimestamp, collection, setDoc, query, where, getDocs, getDoc, onSnapshot } from "firebase/firestore";
 import { db } from "../firebase";
 import { getFunctions, httpsCallable } from "firebase/functions";
 import { notifyUsersInDepartment } from "@/lib/notifications";
 import { toast } from "@/components/ui/use-toast";
 import { phoneHref as buildPhoneHref, whatsAppHref as buildWhatsAppHref } from "@/lib/residents";
+import {
+  HOUSEHOLD_COLLECTION,
+  canResidentAct,
+  classicPersonMatches,
+  familyPeopleCount,
+  filtersAreActive,
+  groupedCountLabel,
+  groupIntoFamilies,
+  isHouseholdOnly,
+  visibleFamilies,
+} from "@/lib/familyGrouping";
 
 // Task categories for resident assignments - using the same categories as the main page
 const RESIDENT_TASK_CATEGORIES = ["לוגיסטיקה", "אוכלוסיה", "רפואה", "חוסן", 'חמ"ל', "אחר"];
@@ -50,7 +61,10 @@ function ResidentsManagement({ residents, tasks = [], statusColorMap = {}, statu
   const [statusPopoverOpen, setStatusPopoverOpen] = useState(false);
   const [currentAdvancedFilter, setCurrentAdvancedFilter] = useState({ field: '', value: '' });
   const [isSyncing, setIsSyncing] = useState(false);
+  const [groupByFamily, setGroupByFamily] = useState(true);
+  const [householdMembers, setHouseholdMembers] = useState([]);
   const preferencesLoadedRef = useRef(false);
+  const preservedPrefsRef = useRef({ searchTerm: '', sortByName: false });
 
   const handleManualSync = async () => {
     if (isSyncing) return;
@@ -193,7 +207,10 @@ function ResidentsManagement({ residents, tasks = [], statusColorMap = {}, statu
       selectedStatusFilters,
       advancedFilters,
       sortBy: preferences.sortBy === 'status' ? 'status' : 'syncedAt',
-      sortDirection: preferences.sortDirection === 'asc' ? 'asc' : 'desc'
+      sortDirection: preferences.sortDirection === 'asc' ? 'asc' : 'desc',
+      groupByFamily: preferences.groupByFamily !== false,
+      searchTerm: typeof preferences.searchTerm === 'string' ? preferences.searchTerm : '',
+      sortByName: preferences.sortBy === 'name'
     };
   };
 
@@ -210,6 +227,7 @@ function ResidentsManagement({ residents, tasks = [], statusColorMap = {}, statu
     setAdvancedFilters([]);
     setSortBy("syncedAt");
     setSortDirection("desc");
+    setGroupByFamily(true);
 
     if (!currentUser?.uid) {
       preferencesLoadedRef.current = true;
@@ -227,6 +245,11 @@ function ResidentsManagement({ residents, tasks = [], statusColorMap = {}, statu
       setAdvancedFilters(savedPreferences.advancedFilters);
       setSortBy(savedPreferences.sortBy);
       setSortDirection(savedPreferences.sortDirection);
+      setGroupByFamily(savedPreferences.groupByFamily !== false);
+      preservedPrefsRef.current = {
+        searchTerm: savedPreferences.searchTerm || '',
+        sortByName: Boolean(savedPreferences.sortByName)
+      };
     }).catch(error => {
       console.error("Error loading resident preferences:", error);
     }).finally(() => {
@@ -247,9 +270,27 @@ function ResidentsManagement({ residents, tasks = [], statusColorMap = {}, statu
       selectedStatusFilters,
       advancedFilters,
       sortBy,
-      sortDirection
+      sortDirection: sortDirection,
+      groupByFamily,
+      searchTerm: preservedPrefsRef.current.searchTerm,
+      ...(preservedPrefsRef.current.sortByName && sortBy !== 'status' ? { sortBy: 'name' } : {})
     });
-  }, [currentUser?.uid, selectedStatusFilters, advancedFilters, sortBy, sortDirection, debouncedSaveResidentPreferences]);
+  }, [currentUser?.uid, selectedStatusFilters, advancedFilters, sortBy, sortDirection, groupByFamily, debouncedSaveResidentPreferences]);
+
+  useEffect(() => {
+    if (!currentUser?.uid) {
+      setHouseholdMembers([]);
+      return undefined;
+    }
+    const unsubscribe = onSnapshot(
+      collection(db, HOUSEHOLD_COLLECTION),
+      (snapshot) => {
+        setHouseholdMembers(snapshot.docs.map((entry) => ({ id: entry.id, householdOnly: true, ...entry.data() })));
+      },
+      () => setHouseholdMembers([])
+    );
+    return () => unsubscribe();
+  }, [currentUser?.uid]);
 
   const statusFilterLabel = useMemo(() => {
     if (selectedStatusFilters.length === 0) return "כל הסטטוסים";
@@ -268,11 +309,33 @@ function ResidentsManagement({ residents, tasks = [], statusColorMap = {}, statu
   const advancedFilterOptions = useMemo(() => {
     const options = {};
     ADVANCED_FILTER_FIELDS.forEach(field => {
-      const values = new Set(residents.map(r => getFieldValue(r, field)).filter(Boolean));
+      const values = new Set([...residents, ...householdMembers].map(r => getFieldValue(r, field)).filter(Boolean));
       options[field] = [...values];
     });
     return options;
-  }, [residents]);
+  }, [residents, householdMembers]);
+
+  const classicMatchOptions = useMemo(() => ({
+    searchQuery,
+    selectedStatusFilters,
+    advancedFilters,
+    getValue: getFieldValue,
+    statusKey,
+  }), [searchQuery, selectedStatusFilters, advancedFilters, statusKey]);
+
+  const personMatches = (row) => classicPersonMatches(row, classicMatchOptions);
+  const filtersActive = filtersAreActive({ searchQuery, selectedStatusFilters, advancedFilters });
+  const familyPool = useMemo(
+    () => [...residents, ...householdMembers],
+    [residents, householdMembers]
+  );
+  const matchedIds = useMemo(() => {
+    const ids = new Set();
+    familyPool.forEach((row) => {
+      if (personMatches(row)) ids.add(row.id);
+    });
+    return ids;
+  }, [familyPool, searchQuery, selectedStatusFilters, advancedFilters, statusKey]);
 
   const filteredAndSortedResidents = useMemo(() => {
     let filtered = [...residents];
@@ -331,6 +394,18 @@ function ResidentsManagement({ residents, tasks = [], statusColorMap = {}, statu
     return filtered;
   }, [residents, searchQuery, selectedStatusFilters, advancedFilters, sortBy, sortDirection]);
 
+  const families = useMemo(() => {
+    if (!groupByFamily) return [];
+    return visibleFamilies(familyPool, personMatches, { sortDirection });
+  }, [groupByFamily, familyPool, searchQuery, selectedStatusFilters, advancedFilters, sortDirection, statusKey]);
+
+  const allFamilies = useMemo(
+    () => (groupByFamily ? groupIntoFamilies(familyPool) : []),
+    [groupByFamily, familyPool]
+  );
+
+  const memberMatched = (row) => filtersActive && matchedIds.has(row.id);
+
 
   const handleAddAdvancedFilter = () => {
     if (currentAdvancedFilter.field && currentAdvancedFilter.value) {
@@ -384,6 +459,24 @@ function ResidentsManagement({ residents, tasks = [], statusColorMap = {}, statu
     </Popover>
   );
 
+  const renderFamilyHeader = (family) => (
+    <div className="rounded-md border border-slate-200 bg-slate-100 px-3 py-2 text-sm font-semibold text-slate-800">
+      <span>{family.mainLastName}</span>
+      <span className="mr-2 font-normal text-slate-500">{family.members.length} בני משפחה</span>
+    </div>
+  );
+
+  const renderGroupedMobileCards = () => (
+    families.map((family) => (
+      family.singleton ? renderMobileResidentCard(family.members[0], 0) : (
+        <div key={family.key} className="space-y-2">
+          {renderFamilyHeader(family)}
+          {family.members.map((row, idx) => renderMobileResidentCard(row, idx))}
+        </div>
+      )
+    ))
+  );
+
   const renderMobileResidentCard = (row, idx) => {
     const status = getFieldValue(row, statusKey) || '';
     const colorClass = getStatusColor(status);
@@ -392,10 +485,11 @@ function ResidentsManagement({ residents, tasks = [], statusColorMap = {}, statu
     const phoneValue = getFieldValue(row, 'טלפון');
     const phoneHref = getPhoneHref(phoneValue);
     const whatsappHref = getWhatsAppHref(phoneValue);
-    const taskSummary = getResidentTaskSummary(row.id);
+    const taskSummary = canResidentAct(row) ? getResidentTaskSummary(row.id) : null;
+    const canAct = canResidentAct(row);
 
     return (
-      <div key={rowId} className="rounded-lg border bg-white shadow-md overflow-hidden">
+      <div key={rowId} className={`rounded-lg border bg-white shadow-md overflow-hidden ${memberMatched(row) ? 'ring-2 ring-amber-300 bg-amber-50' : ''} ${isHouseholdOnly(row) ? 'opacity-90' : ''}`}>
         <div className="p-3">
           <div className="flex items-start gap-3">
             <div className="relative flex flex-col items-center gap-1.5 pt-0.5">
@@ -427,6 +521,7 @@ function ResidentsManagement({ residents, tasks = [], statusColorMap = {}, statu
                     </div>
                   )}
                 </div>
+                {canAct && (
                 <button
                   onClick={() => toggleRowExpansion(rowId)}
                   className="hover:bg-gray-100 rounded p-1 flex-shrink-0"
@@ -438,6 +533,7 @@ function ResidentsManagement({ residents, tasks = [], statusColorMap = {}, statu
                     <ChevronRight className="h-4 w-4 text-gray-500" />
                   )}
                 </button>
+                )}
               </div>
 
               {taskSummary && (taskSummary.pending > 0 || taskSummary.inProgress > 0) && (
@@ -455,6 +551,7 @@ function ResidentsManagement({ residents, tasks = [], statusColorMap = {}, statu
                 </div>
               )}
 
+              {canAct && (
               <div className="mt-3 flex items-center justify-center gap-2.5 flex-wrap">
                 {currentUser && (
                   <button
@@ -509,11 +606,12 @@ function ResidentsManagement({ residents, tasks = [], statusColorMap = {}, statu
                   {row.assignedTasks && row.assignedTasks.length > 0 ? `${row.assignedTasks.length} משימות` : 'הקצה'}
                 </Button>
               </div>
+              )}
             </div>
           </div>
         </div>
 
-        {isExpanded && (
+        {canAct && isExpanded && (
           <div className="border-t bg-gray-50 p-3">
             {renderExpandedResidentContent(row, rowId, true)}
           </div>
@@ -1007,13 +1105,13 @@ function ResidentsManagement({ residents, tasks = [], statusColorMap = {}, statu
     }
   };
   
-  if (residents.length === 0) {
+  if (residents.length === 0 && householdMembers.length === 0) {
     return (
       <div>
         {/* Render controls even when there are no residents, but disable some */}
         <div className="p-4 bg-gray-50 border-b flex items-center gap-2 text-sm">
           <div className="flex-grow grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2">
-            <Input placeholder="חפש תושב..." disabled className="bg-gray-200" />
+            <Input placeholder="חפש תושב..." disabled className="bg-gray-200 border-2" />
             <Select disabled dir="rtl">
               <SelectTrigger className="bg-gray-200 text-right">
                 <SelectValue placeholder="כל הסטטוסים" />
@@ -1063,7 +1161,7 @@ function ResidentsManagement({ residents, tasks = [], statusColorMap = {}, statu
                 placeholder="חפש תושב..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className={`bg-white min-w-0 ${isAdmin ? 'col-span-2 sm:col-span-1' : ''}`}
+                className={`bg-white min-w-0 border-2 ${isAdmin ? 'col-span-2 sm:col-span-1' : ''}`}
               />
               <div className="min-w-0">
                 {renderStatusFilterControl("w-full")}
@@ -1156,6 +1254,25 @@ function ResidentsManagement({ residents, tasks = [], statusColorMap = {}, statu
                   <ArrowUpDown className="h-4 w-4" />
                 </Button>
               </div>
+              <label className="flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={groupByFamily}
+                  onChange={(event) => setGroupByFamily(event.target.checked)}
+                />
+                קיבוץ לפי משפחות
+              </label>
+              {groupByFamily && (
+                <div className="text-xs text-gray-500">
+                  {groupedCountLabel({
+                    families: families.length,
+                    people: familyPeopleCount(families),
+                    totalFamilies: allFamilies.length,
+                    totalPeople: familyPool.length,
+                    filtered: filtersActive,
+                  })}
+                </div>
+              )}
           </div>
         ) : (
           <div className="flex max-w-full min-w-0 flex-col gap-2 text-sm">
@@ -1164,7 +1281,7 @@ function ResidentsManagement({ residents, tasks = [], statusColorMap = {}, statu
                 placeholder="חפש תושב..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="min-w-0 bg-white"
+                className="min-w-0 bg-white border-2"
               />
               {renderStatusFilterControl("w-full")}
             </div>
@@ -1255,6 +1372,25 @@ function ResidentsManagement({ residents, tasks = [], statusColorMap = {}, statu
                 </Button>
               )}
             </div>
+            <label className="flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={groupByFamily}
+                onChange={(event) => setGroupByFamily(event.target.checked)}
+              />
+              קיבוץ לפי משפחות
+            </label>
+            {groupByFamily && (
+              <div className="text-xs text-gray-500">
+                {groupedCountLabel({
+                  families: families.length,
+                  people: familyPeopleCount(families),
+                  totalFamilies: allFamilies.length,
+                  totalPeople: familyPool.length,
+                  filtered: filtersActive,
+                })}
+              </div>
+            )}
           </div>
         )}
       </div>
@@ -1274,14 +1410,14 @@ function ResidentsManagement({ residents, tasks = [], statusColorMap = {}, statu
       {viewMode === 'compact' ? (
         <div className="overflow-y-auto max-h-[70vh] max-w-full p-2 sm:p-3 bg-gray-50">
           <div className="space-y-3">
-            {filteredAndSortedResidents.map(renderMobileResidentCard)}
+            {groupByFamily ? renderGroupedMobileCards() : filteredAndSortedResidents.map(renderMobileResidentCard)}
           </div>
         </div>
       ) : (
       <>
       <div className="sm:hidden overflow-y-auto max-h-[70vh] max-w-full p-2 sm:p-3 bg-gray-50">
         <div className="space-y-3">
-          {filteredAndSortedResidents.map(renderMobileResidentCard)}
+          {groupByFamily ? renderGroupedMobileCards() : filteredAndSortedResidents.map(renderMobileResidentCard)}
         </div>
       </div>
       <div className="hidden sm:block overflow-x-auto overflow-y-auto max-h-[70vh] max-w-full">
@@ -1312,19 +1448,30 @@ function ResidentsManagement({ residents, tasks = [], statusColorMap = {}, statu
           </tr>
         </thead>
         <tbody>
-          {filteredAndSortedResidents.map((row, idx) => {
+          {(groupByFamily ? families : [{ key: 'flat', singleton: true, members: filteredAndSortedResidents }]).map((family) => (
+            <React.Fragment key={family.key}>
+              {groupByFamily && !family.singleton && (
+                <tr className="border-b bg-slate-100">
+                  <td colSpan={mainFields.length + 3} className="px-3 py-2">
+                    {renderFamilyHeader(family)}
+                  </td>
+                </tr>
+              )}
+              {family.members.map((row, idx) => {
             const status = getFieldValue(row, statusKey) || '';
             const colorClass = getStatusColor(status);
             const rowId = row.id || `row-${idx}`;
-            const isExpanded = expandedRows[rowId];
+            const isExpanded = canResidentAct(row) && expandedRows[rowId];
             const isEditingStatus = editingStatus === rowId;
+            const canAct = canResidentAct(row);
 
             return (
               <React.Fragment key={rowId}>
                 {/* Main row */}
-                <tr className={`border-b hover:bg-gray-50`}>
+                <tr className={`border-b hover:bg-gray-50 ${memberMatched(row) ? 'bg-amber-50' : ''}`}>
                   {/* Expand/collapse button */}
                   <td className="px-2 py-2 text-center">
+                    {canAct && (
                     <button 
                       onClick={() => toggleRowExpansion(rowId)}
                       className="hover:bg-gray-200 rounded p-1"
@@ -1335,6 +1482,7 @@ function ResidentsManagement({ residents, tasks = [], statusColorMap = {}, statu
                         <ChevronRight className="h-4 w-4 text-gray-500" />
                       )}
                     </button>
+                    )}
                   </td>
                   {/* Consolidated status and notification column */}
                   <td className="align-top px-1 py-2 w-4">
@@ -1419,7 +1567,7 @@ function ResidentsManagement({ residents, tasks = [], statusColorMap = {}, statu
                               </div>
                             )}
                           </div>
-                          {field === 'סטטוס' && currentUser && (
+                          {field === 'סטטוס' && currentUser && canAct && (
                             <button
                               onClick={(e) => {
                                 e.stopPropagation();
@@ -1437,6 +1585,7 @@ function ResidentsManagement({ residents, tasks = [], statusColorMap = {}, statu
                   ))}
                   {/* Actions column */}
                   <td className="px-2 py-2 text-center">
+                    {canAct && (
                     <div className="flex gap-1">
                       <Button
                         size="sm"
@@ -1453,6 +1602,7 @@ function ResidentsManagement({ residents, tasks = [], statusColorMap = {}, statu
                         </span>
                       </Button>
                     </div>
+                    )}
                   </td>
                 </tr>
                 
@@ -1466,7 +1616,9 @@ function ResidentsManagement({ residents, tasks = [], statusColorMap = {}, statu
                 )}
               </React.Fragment>
             );
-          })}
+              })}
+            </React.Fragment>
+          ))}
         </tbody>
       </table>
       </div>

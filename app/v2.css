@@ -266,6 +266,7 @@
 .v2-search-sm { min-width: 0; width: auto; }
 .v2-search-xs { min-width: 0; width: 72px; padding-inline: 8px; }
 .v2-q { min-width: 160px; flex: 1; }
+.v2-res-filters .v2-q { border-width: 2px; }
 
 table.v2-data { width: 100%; border-collapse: collapse; font-size: 13px; }
 table.v2-data th {
@@ -1237,6 +1238,28 @@ button.v2-tl, a.v2-tl {
   color: var(--v2-ink);
   margin-bottom: 2px;
 }
+.v2-family-block { display: grid; gap: 6px; margin-bottom: 8px; }
+.v2-family-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: var(--v2-accent-soft);
+  color: var(--v2-ink);
+  font-size: 12px;
+}
+.v2-family-header strong { font-size: 13px; }
+.v2-family-header-row td { background: #eef6f8; padding: 6px 8px; }
+.v2-res-table tr.is-family-match td,
+.v2-res-card.is-family-match,
+.v2-mini.is-family-match,
+.v2-split-row.is-family-match { background: #fff7d6; }
+.v2-mini.is-family-away,
+.v2-res-card.is-household,
+.v2-split-row.is-household,
+.v2-res-table tr.is-household { opacity: 0.86; }
 .v2-res-expand-row td {
   padding: 0 !important;
   background: #f8fbfd;
