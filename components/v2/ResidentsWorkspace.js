@@ -36,7 +36,11 @@ import {
   groupedCountLabel,
   groupIntoFamilies,
   isHouseholdOnly,
+  searchMatchedIds,
+  searchQueryActive,
   v2PersonMatches,
+  v2SearchMatches,
+  v2StrictFiltersMatch,
   visibleFamilies,
 } from "@/lib/familyGrouping";
 import { relativeTime, residentStatusDotClass, toDate } from "@/components/v2/format";
@@ -400,7 +404,10 @@ export default function ResidentsWorkspace({ view, onViewChange, openResidentId,
     [queryText, selectedStatuses, advancedFilters]
   );
   const filtersActive = filtersAreActive(matchOptions);
+  const searchActive = searchQueryActive(matchOptions);
   const personMatches = (row) => v2PersonMatches(row, matchOptions);
+  const strictMatch = (row) => v2StrictFiltersMatch(row, matchOptions);
+  const searchMatch = (row) => v2SearchMatches(row, matchOptions);
 
   const filtered = useMemo(() => {
     const rows = (residents || []).filter(personMatches);
@@ -425,18 +432,20 @@ export default function ResidentsWorkspace({ view, onViewChange, openResidentId,
     () => [...(residents || []), ...(householdMembers || [])],
     [residents, householdMembers]
   );
-  const matchedIds = useMemo(() => {
-    const ids = new Set();
-    familyPool.forEach((row) => {
-      if (personMatches(row)) ids.add(row.id);
-    });
-    return ids;
-  }, [familyPool, queryText, selectedStatuses, advancedFilters]);
+  // Yellow highlight only for search-text hits — never for status/advanced filters.
+  const matchedIds = useMemo(
+    () => searchMatchedIds(familyPool, searchMatch, { searchActive }),
+    [familyPool, queryText, searchActive]
+  );
 
   const families = useMemo(() => {
     if (!groupByFamily) return [];
-    return visibleFamilies(familyPool, personMatches, { sortDirection });
-  }, [groupByFamily, familyPool, queryText, selectedStatuses, advancedFilters, sortDirection]);
+    return visibleFamilies(
+      familyPool,
+      { strictMatch, searchMatch, searchActive },
+      { sortDirection }
+    );
+  }, [groupByFamily, familyPool, queryText, selectedStatuses, advancedFilters, sortDirection, searchActive]);
 
   const allFamilies = useMemo(
     () => (groupByFamily ? groupIntoFamilies(familyPool) : []),
@@ -445,7 +454,7 @@ export default function ResidentsWorkspace({ view, onViewChange, openResidentId,
 
   const liveSelected = selected ? (residents || []).find((row) => row.id === selected.id) || selected : null;
   const active = view === "split" ? liveSelected || (groupByFamily ? firstActionableMember(families) : filtered[0]) : liveSelected;
-  const memberMatched = (row) => filtersActive && matchedIds.has(row.id);
+  const memberMatched = (row) => searchActive && matchedIds.has(row.id);
   const statusLabel = selectedStatuses.length === 0
     ? "כל הסטטוסים"
     : selectedStatuses.length === 1
