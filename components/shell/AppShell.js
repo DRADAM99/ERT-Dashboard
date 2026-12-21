@@ -470,7 +470,7 @@ export default function AppShell({ children }) {
         className={`v2-shell flex flex-col${fullWork ? " ert-full-work h-dvh max-h-dvh overflow-hidden" : " min-h-[100dvh]"}`}
         dir="rtl"
       >
-        <header className="v2-header sticky top-0 z-30 flex items-center gap-3 border-b border-[var(--v2-line)] bg-white px-3 sm:gap-5 sm:px-5">
+        <header className="v2-header sticky top-0 z-30 flex min-w-0 items-center gap-2 overflow-x-clip border-b border-[var(--v2-line)] bg-white px-3 sm:gap-5 sm:px-5">
           <div className="flex shrink-0 items-center gap-2.5 text-sm font-bold">
             <img src="/logo.png" alt="לוגו ניהול אירוע חירום" className="v2-logo" />
             <span className="hidden sm:inline">ניהול אירוע חירום</span>
@@ -499,7 +499,7 @@ export default function AppShell({ children }) {
               <HeaderResidentSearch />
             </Suspense>
           )}
-          <div className="ms-auto flex shrink-0 items-center gap-2 sm:gap-3">
+          <div className="ms-auto flex min-w-0 shrink items-center gap-1.5 sm:gap-3">
             <button
               type="button"
               className={`ert-full-work-toggle${fullWork ? " is-on" : ""}`}
@@ -572,7 +572,7 @@ export default function AppShell({ children }) {
           </div>
         </header>
 
-        <div className="ert-shell-body flex min-h-0 flex-1">
+        <div className="ert-shell-body flex min-h-0 min-w-0 flex-1 overflow-x-clip">
           {!fullWork && (
             <aside className="ert-shell-sidebar sticky top-14 hidden h-[calc(100dvh-56px)] w-[220px] shrink-0 border-l border-[var(--v2-line)] bg-white p-2 md:block">
               <div className="px-2 pb-1 pt-2 text-[11px] font-medium text-[var(--v2-muted)]">תפריט - גרור לסידור</div>
@@ -682,6 +682,15 @@ export default function AppShell({ children }) {
                 </button>
               </div>
               <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 pb-[max(16px,env(safe-area-inset-bottom,0px))]">
+                <button
+                  className="block w-full rounded-lg px-3 py-2.5 text-right hover:bg-[var(--v2-bg)] md:hidden"
+                  onClick={() => {
+                    setMoreOpen(false);
+                    setWorkspaceEnabled(!fullWork);
+                  }}
+                >
+                  {fullWork ? "חזרה למסכים" : "מצב עבודה מלא"}
+                </button>
                 <button className="block w-full rounded-lg px-3 py-2.5 text-right hover:bg-[var(--v2-bg)]" onClick={() => { setMoreOpen(false); router.push("/tasks?new=1"); }}>+ משימה</button>
                 {isAdmin && (
                   <button className="block w-full rounded-lg px-3 py-2.5 text-right hover:bg-[var(--v2-bg)]" disabled={opsDisabled} onClick={() => { setMoreOpen(false); onToggleMode(emergencyMode !== EMERGENCY_MODES.LIVE); }}>
